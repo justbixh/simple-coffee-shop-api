@@ -41,6 +41,30 @@ You're now typing SQL straight to the server. Rules at this prompt:
 - `exit` (or Ctrl+D) leaves. Ctrl+C cancels the line you're typing.
 - Keywords like `SELECT` work in any case. Upper case is only a habit that makes them stand out.
 
+### Or step inside the container first
+
+`docker compose exec` runs any program inside the running container. Ask it for `bash` and you get a shell *inside* it, as if you'd logged in to the MySQL machine:
+
+```bash
+docker compose exec mysql bash
+```
+
+The prompt changes to `bash-5.1#`. You're now root inside a small Oracle Linux system whose only job is running MySQL. From here:
+
+```bash
+mysql -ucoffee -p coffee                  # the same MySQL prompt as above
+mysqladmin -ucoffee -pcoffee status       # is the server up? uptime, threads, queries
+ls /var/lib/mysql/coffee                  # the actual data file: menu.ibd
+ls /docker-entrypoint-initdb.d            # init.sql, mounted from the project folder
+exit                                      # back to your Mac
+```
+
+`menu.ibd` is the `menu` table on disk. It sits in the `mysql_data` Docker volume, which is why your data survives restarts. Look, don't touch: edit data through SQL, never by changing these files.
+
+The image is kept minimal, so everyday tools like `hostname` and `which` aren't there. Use `command -v mysql` instead of `which mysql`.
+
+Here `mysql` is used twice: first as the **service** name from `docker-compose.yml`, then as the **program** to run. `docker compose ps` shows the container's full name, `coffee-api-mysql-1`. Plain Docker needs that full name: `docker exec -it coffee-api-mysql-1 bash`.
+
 > **Prefer installing the tool on your Mac?** `brew install mysql-client`, then
 > `mysql -h 127.0.0.1 -P 3306 -ucoffee -p coffee`.
 > Use `127.0.0.1`, not `localhost`: with `localhost` the tool looks for a local socket file instead of the Docker port.
