@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Python database tool map</title>
-<meta name="claude:search" content="A map of the tools for building a Python API on a database, layer by layer: database kind, where it runs, driver, query style, web framework, validation, config, logging, migrations, tests and packaging. Each layer lists the common options with a one-line note and marks the one the coffee-api project uses, with why. Opens by explaining that Python ships with SQLite, not MySQL. Technology landscape, stack chart, beginner guide.">
+<meta name="claude:search" content="A map of the tools for building a Python API on a database, layer by layer: database kind, where it runs, driver, query style, web framework, validation, config, logging, migrations, tests and packaging. Each layer lists the common options with a one-line note and marks the one the simple-coffee-shop-api project uses, with why. Opens by explaining that Python ships with SQLite, not MySQL. Technology landscape, stack chart, beginner guide.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -80,11 +80,11 @@ footer{font-size:14px}
   <div class="wrap top">
     <div>
       <h1>Python database tool map</h1>
-      <p>Building an API on a database means picking one tool at each layer. There are many good options, and that is what makes it confusing. This page lists the common ones at every layer and shows which one <code>coffee-api</code> uses, and why.</p>
+      <p>Building an API on a database means picking one tool at each layer. There are many good options, and that is what makes it confusing. This page lists the common ones at every layer and shows which one <code>simple-coffee-shop-api</code> uses, and why.</p>
       <p>Most of these choices are swappable later. The ideas you learn (connections, SQL, validation, logging) stay the same whichever tool you pick.</p>
     </div>
     <div>
-      <ol class="stack" aria-label="The coffee-api stack, top to bottom">
+      <ol class="stack" aria-label="The simple-coffee-shop-api stack, top to bottom">
         <li><span>Client</span><b>browser /docs or curl</b></li>
         <li><span>Web framework</span><b>FastAPI on uvicorn</b></li>
         <li><span>Validation</span><b>Pydantic</b></li>
@@ -144,14 +144,14 @@ cur.execute("SELECT * FROM menu WHERE name = %s", ("Espresso",))</pre>
   <div class="wrap">
     <h2>Every layer, every common option</h2>
     <nav class="scroll" id="nav" aria-label="Layers"></nav>
-    <p class="legend"><span><i></i>what coffee-api uses</span><span>All others are real, widely used alternatives.</span></p>
+    <p class="legend"><span><i></i>what simple-coffee-shop-api uses</span><span>All others are real, widely used alternatives.</span></p>
     <div id="groups"></div>
   </div>
 </section>
 
 <footer class="band dark">
   <div class="wrap">
-    <p>Companion to the <code>coffee-api</code> project. The "why" for each pick comes from decisions made while planning it. Swapping one tool rarely forces changing the others, except where noted.</p>
+    <p>Companion to the <code>simple-coffee-shop-api</code> project. The "why" for each pick comes from decisions made while planning it. Swapping one tool rarely forces changing the others, except where noted.</p>
   </div>
 </footer>
 
@@ -171,7 +171,7 @@ const GROUPS = [
   ]],
   ["Python ↔ database", [
     ["driver", "Driver", "Which library speaks MySQL's protocol from Python?", "mysql-connector-python",
-     "It's the official MySQL driver and has a connection pool built in, so we didn't need another package. Note: on Python 3.15 it crashes on import, which is why the project uses 3.13.",
+     "It's the official MySQL driver and has a connection pool built in, so we didn't need another package. Note: on Python 3.15 it crashes on import, so app/__init__.py has a small workaround until the driver is fixed.",
      [["mysql-connector-python", "Official, from Oracle. Has a pool built in."], ["PyMySQL", "Pure Python, simple. No pool."], ["mysqlclient", "Fastest. Needs C libraries installed. Django's default."], ["aiomysql, asyncmy", "For async code."], ["psycopg, asyncpg", "The same job, but for PostgreSQL."]]],
     ["style", "How you write queries", "Do you write SQL yourself, or let a library write it?", "Raw SQL",
      "You see exactly what reaches the database. That's the point of this project, and it's why the sql line in the logs is readable. ORMs save typing later, but they hide this layer.",

@@ -1,29 +1,35 @@
 # Terminal recording for the README. Re-record from the project folder with:
 #   vhs docs/demo.tape && gif2webp -m 6 docs/demo.gif -o docs/demo.webp && rm docs/demo.gif
-# Needs: vhs, tmux, jq, the .venv set up, Docker running. Port 8000 must be free.
+# Needs: vhs, tmux, jq, zsh-syntax-highlighting (brew install zsh-syntax-highlighting), the .venv set up, Docker running. Port 8000 must be free.
 # WARNING: it runs `docker compose down -v`, which wipes the local database first.
 
 Output docs/demo.gif
 
-Set Shell "bash"
-Set FontFamily "Liga SFMono Nerd Font"
+Set Shell "zsh"
+Set FontFamily "MesloLGS Nerd Font Mono"
 Set FontSize 16
 Set Width 1600
 Set Height 860
 Set Padding 20
-Set Theme "Catppuccin Mocha"
+# Catppuccin Mocha colours on a near-black background.
+Set Theme { "name": "Mocha Dark", "background": "#0a0a0f", "foreground": "#cdd6f4", "cursor": "#f5e0dc", "selection": "#585b70", "black": "#45475a", "red": "#f38ba8", "green": "#a6e3a1", "yellow": "#f9e2af", "blue": "#89b4fa", "magenta": "#f5c2e7", "cyan": "#94e2d5", "white": "#bac2de", "brightBlack": "#585b70", "brightRed": "#f38ba8", "brightGreen": "#a6e3a1", "brightYellow": "#f9e2af", "brightBlue": "#89b4fa", "brightMagenta": "#f5c2e7", "brightCyan": "#94e2d5", "brightWhite": "#a6adc8" }
 Set TypingSpeed 35ms
 Set Framerate 20
 
-# Off camera: clean prompt, fresh database, a tmux split (server left, client right).
+# Off camera: clean prompt (zsh -f skips ~/.zshrc; PS1 comes from the env), fresh database, a tmux split (server left, client right).
 Hide
-Type `export PS1='$ ' && source .venv/bin/activate && docker compose down -v >/dev/null 2>&1; tmux -L demo kill-server 2>/dev/null; clear; echo RE""ADY` Enter
+Type `export PS1='$ ' VIRTUAL_ENV_DISABLE_PROMPT=1 && source .venv/bin/activate && docker compose down -v >/dev/null 2>&1; tmux -L demo kill-server 2>/dev/null; clear; echo RE""ADY` Enter
 Wait+Screen@60s /READY/
-Type "tmux -L demo -f /dev/null new -s demo 'bash --norc' \; set -g status off \; split-window -h -l 38% 'bash --norc'" Enter
+Type "tmux -L demo -f /dev/null new -s demo 'zsh -f -o interactivecomments' \; set -g status off \; split-window -h -l 38% 'zsh -f -o interactivecomments'" Enter
 Sleep 1s
+# Colour commands as they are typed (zsh-syntax-highlighting), in each pane.
+Type `for f in /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ~/.config/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do [[ -f $f ]] && source $f && break; done; clear` Enter
+Sleep 500ms
 Type "# client: requests from curl" Enter
 Ctrl+B
 Type "o"
+Type `for f in /opt/homebrew/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ~/.config/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh; do [[ -f $f ]] && source $f && break; done; clear` Enter
+Sleep 500ms
 Type "# server: the API and its logs" Enter
 Sleep 500ms
 Show

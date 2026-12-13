@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Coffee Shop API",
-    "description": "Requests for the coffee-api project. Start MySQL (`docker compose up -d --wait`) and the API (`uvicorn app.main:app --reload --no-access-log`) first, and keep the terminal visible: every request prints its log lines there.\n\nChange `baseUrl` in the collection's Variables tab if the API runs elsewhere.",
+    "description": "Requests for the simple-coffee-shop-api project. Start MySQL (`docker compose up -d --wait`) and the API (`uvicorn app.main:app --reload --no-access-log`) first, and keep the terminal visible: every request prints its log lines there.\n\nChange `baseUrl` in the collection's Variables tab if the API runs elsewhere.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

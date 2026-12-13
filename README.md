@@ -25,26 +25,30 @@ and **logs every step** of every request, so you can see exactly what happens be
 
 ## Run it
 
+**Using VS Code?** Open the folder and click **Install** on the extensions prompt. It adds Python,
+Excalidraw and an HTML previewer. Then follow the steps below in VS Code's terminal.
+
 ![Starting MySQL and the API on the left, then calling it with curl on the right: each request's SQL and result appear in the logs](docs/demo.webp)
 
 *Left: MySQL starts, then the API. Right: two curl calls. Every request logs its SQL and the rows that came back.
 The clip leaves out step 2 and `--reload`. To re-record it, see the top of [docs/demo.tape](docs/demo.tape).*
 
-You need **Docker Desktop** (running) and **Python 3.13**.
+You need **Docker Desktop** (running) and **Python 3**. MySQL already installed and you'd
+rather not use Docker? Follow [README-WITHOUT-DOCKER.md](README-WITHOUT-DOCKER.md) instead.
 
-> Why not 3.15? `mysql-connector-python` still uses an SSL setting that Python 3.15 removed,
-> so it crashes on import. Install 3.13 with `brew install python@3.13`.
+> Don't have them? `brew install python` and `brew install --cask docker-desktop`.
+> Tested on Python 3.13 and 3.15.
 
 ```bash
-# 0. Get the code. Run every command below from this coffee-api folder.
-git clone https://github.com/justbixh/coffee-api && cd coffee-api
+# 0. Get the code. Run every command below from this simple-coffee-shop-api folder.
+git clone https://github.com/justbixh/simple-coffee-shop-api && cd simple-coffee-shop-api
 
 # 1. Start MySQL. The first start creates the table and 8 menu items from init.sql.
-#    The very first time, Docker also downloads the MySQL image (about 1 GB).
+# The very first time, Docker also downloads the MySQL image (about 1 GB).
 docker compose up -d --wait
 
 # 2. Install the Python packages into a virtual environment.
-python3.13 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+python3 -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
 
 # 3. Start the API. --reload restarts it whenever you save a file.
 uvicorn app.main:app --reload --no-access-log
@@ -57,7 +61,7 @@ This terminal is now busy showing the logs: keep it visible. Open a **second ter
 everything else:
 
 ```bash
-cd coffee-api && source .venv/bin/activate
+cd simple-coffee-shop-api && source .venv/bin/activate
 ```
 
 `port is already allocated` on 3306? Another MySQL is already running on your Mac. Stop it
@@ -102,7 +106,7 @@ or leave it off.
 
 ### With Postman
 
-Import `postman/coffee-api.postman_collection.json` (Postman → Import → drop the file). It has
+Import `postman/simple-coffee-shop-api.postman_collection.json` (Postman → Import → drop the file). It has
 16 requests in three folders:
 
 1. **Health**: is the API up, and can it reach MySQL?
@@ -126,7 +130,7 @@ docker compose exec mysql mysql -ucoffee -p coffee   # password: coffee
 ## What each file does
 
 ```
-coffee-api/
+simple-coffee-shop-api/
 ├── app/
 │   ├── main.py       the API: logging middleware, error handling, endpoints
 │   ├── db.py         connection pool + run_query(), the one place SQL runs and gets logged
@@ -137,6 +141,7 @@ coffee-api/
 ├── postman/          Postman collection: every request, ready to click
 ├── init.sql          creates the menu table and sample data (first start only)
 ├── DATABASE.md       use the mysql command line: connect, query, back up, reset
+├── README-WITHOUT-DOCKER.md  run it on a MySQL you already have installed
 ├── docker-compose.yml runs MySQL
 ├── .env.example      every setting you can change
 ├── docs/architecture.excalidraw   the diagram (see below)
@@ -232,7 +237,9 @@ create their own item and delete it again; the filter test reads the sample data
 
 ## Explainer pages
 
-Open these in a browser:
+Open these in a browser. In VS Code, open this folder and accept the recommended extensions
+(listed in `.vscode/extensions.json`). Then right-click an `.html` file → **Show Preview** to open
+it in your browser, and click `docs/architecture.excalidraw` to see the diagram.
 
 - `docs/how-it-connects.html`: a 3D model of browser, backend and MySQL that you can turn by
   dragging, with the request played step by step. It also explains database servers and clients,

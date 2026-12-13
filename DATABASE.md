@@ -12,7 +12,7 @@ docker compose up -d
 
 | | |
 |---|---|
-| Server | MySQL 8.4, running in the Docker container `coffee-api-mysql-1` |
+| Server | MySQL 8.4, running in the Docker container `simple-coffee-shop-api-mysql-1` |
 | Address | `127.0.0.1`, port `3306` |
 | Database | `coffee` |
 | User / password | `coffee` / `coffee` (the API uses this one) |
@@ -63,7 +63,7 @@ exit                                      # back to your Mac
 
 The image is kept minimal, so everyday tools like `hostname` and `which` aren't there. Use `command -v mysql` instead of `which mysql`.
 
-Here `mysql` is used twice: first as the **service** name from `docker-compose.yml`, then as the **program** to run. `docker compose ps` shows the container's full name, `coffee-api-mysql-1`. Plain Docker needs that full name: `docker exec -it coffee-api-mysql-1 bash`.
+Here `mysql` is used twice: first as the **service** name from `docker-compose.yml`, then as the **program** to run. `docker compose ps` shows the container's full name, `simple-coffee-shop-api-mysql-1`. Plain Docker needs that full name: `docker exec -it simple-coffee-shop-api-mysql-1 bash`.
 
 > **Prefer installing the tool on your Mac?** `brew install mysql-client`, then
 > `mysql -h 127.0.0.1 -P 3306 -ucoffee -p coffee`.

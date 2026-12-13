@@ -1,0 +1,8 @@
+{
+  // VS Code offers to install these when you open the project.
+  "recommendations": [
+    "ms-python.python", // run and test the Python code
+    "pomdtr.excalidraw-editor", // opens docs/architecture.excalidraw as a drawing
+    "ms-vscode.live-server" // Live Preview: opens docs/*.html in your browser
+  ]
+}
