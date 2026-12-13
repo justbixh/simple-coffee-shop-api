@@ -90,6 +90,14 @@ once, right-click the collection → **Run collection**. Keep your terminal visi
 every request prints its log lines there. If the API isn't on `localhost:8000`, change `baseUrl`
 in the collection's **Variables** tab.
 
+### Straight to the database
+
+To skip the API and type SQL into MySQL yourself, see [DATABASE.md](DATABASE.md):
+
+```bash
+docker compose exec mysql mysql -ucoffee -p coffee   # password: coffee
+```
+
 ## What each file does
 
 ```
@@ -103,6 +111,7 @@ coffee-api/
 ├── tests/test_api.py tests that call the real API against the real database
 ├── postman/          Postman collection: every request, ready to click
 ├── init.sql          creates the menu table and sample data (first start only)
+├── DATABASE.md       use the mysql command line: connect, query, back up, reset
 ├── docker-compose.yml runs MySQL
 ├── .env.example      every setting you can change
 └── docs/architecture.excalidraw   the diagram (see below)

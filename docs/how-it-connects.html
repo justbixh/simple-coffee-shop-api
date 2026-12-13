@@ -26,14 +26,14 @@ button{font:inherit;cursor:pointer}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 .band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .wrap{max-width:1240px;margin-inline:auto}
+.wrap.wide{max-width:none}
 .dark{background:var(--band);color:#eef2fb}
 .dark p{color:#c9d3ea}
 header.band{padding-bottom:12px}
 header p{font-size:18px;margin-top:14px}
 .hero{padding-top:12px}
-.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:stretch}
-@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
-#stage,#stage2{position:relative;height:clamp(360px,58vh,600px);border-radius:14px;background:radial-gradient(120% 90% at 30% 10%,#173a7a,#0b1f4b 70%);overflow:hidden;touch-action:pan-y;cursor:grab}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+#stage,#stage2{position:relative;height:clamp(420px,70vh,860px);border-radius:14px;background:radial-gradient(120% 90% at 30% 10%,#173a7a,#0b1f4b 70%);overflow:hidden;touch-action:pan-y;cursor:grab}
 #stage:active,#stage2:active{cursor:grabbing}
 #stage canvas,#stage2 canvas{display:block;width:100%;height:100%}
 .tag{position:absolute;left:0;top:0;pointer-events:none;text-align:center;white-space:nowrap;color:#fff;font:500 13px/1.25 "Red Hat Text",sans-serif;text-shadow:0 1px 3px #0b1f4b}
@@ -43,19 +43,20 @@ header p{font-size:18px;margin-top:14px}
 #hint,#hint2{position:absolute;right:12px;bottom:10px;font-size:13px;color:#a9bde6;pointer-events:none}
 #nogl[hidden],#nogl2[hidden]{display:none}
 #nogl,#nogl2{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#c9d3ea}
-#stage2{height:clamp(420px,62vh,700px);margin-top:18px}
+#stage2{height:clamp(460px,82vh,960px);margin-top:18px}
 #clients h2{color:#fff}
 .key{display:flex;flex-wrap:wrap;gap:20px;margin:14px 0 0;color:#c9d3ea;font-size:15px}
 .key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
-aside{background:#10295e;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
-aside ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+aside{background:#10295e;border-radius:14px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 20px;align-items:start}
+aside ol{grid-column:1/-1;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+@media(max-width:900px){aside{grid-template-columns:minmax(0,1fr)}aside ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
 aside li button{width:100%;text-align:left;min-height:44px;padding:8px 12px;border-radius:8px;border:0;background:transparent;color:#dfe6f6}
 aside li button:hover{background:#1a3672}
 aside li button[aria-current=step]{background:var(--hot);color:#fff;font-weight:700}
-#desc{color:#dfe6f6;margin:0;min-height:6.2em}
+#desc{color:#dfe6f6;margin:0;min-height:4.7em}
 .ctl{display:flex;gap:8px;flex-wrap:wrap}
-.ctl button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #3a5590;background:#0b1f4b;color:#fff}
-.ctl #play{background:#fff;color:#0b1f4b;border-color:#fff;font-weight:700;flex:1 1 100%}
+.ctl button{white-space:nowrap;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #3a5590;background:#0b1f4b;color:#fff}
+.ctl #play{background:#fff;color:#0b1f4b;border-color:#fff;font-weight:700;flex:1 1 auto}
 .ctl #reset{flex:1}
 .log{margin-top:14px;background:#06122e;border-radius:10px;padding:12px 14px;font-size:14px;color:#ff8db5;overflow-x:auto;white-space:nowrap}
 .log span{color:#7f93bf}
@@ -114,12 +115,12 @@ footer{font-size:14px}
 </header>
 
 <div class="band dark hero">
-  <div class="wrap">
+  <div class="wrap wide">
     <div class="grid">
       <div id="stage" tabindex="0" aria-label="3D model of the browser, the FastAPI backend and the MySQL database. Drag or use arrow keys to turn it.">
         <div id="tags"></div>
         <div id="hint">Drag to turn</div>
-        <div id="nogl" hidden>This browser can't show 3D graphics. The steps on the right and the sections below explain the same thing.</div>
+        <div id="nogl" hidden>This browser can't show 3D graphics. The steps below and the sections further down explain the same thing.</div>
       </div>
       <aside>
         <ol id="steps">
@@ -145,7 +146,7 @@ footer{font-size:14px}
 </div>
 
 <section class="band dark" id="clients">
-  <div class="wrap">
+  <div class="wrap wide">
     <h2>One database, many clients</h2>
     <div id="stage2" tabindex="0" aria-label="3D model of one MySQL server with several clients connected through port 3306: the FastAPI app with 5 pooled connections, the mysql command-line tool, a GUI app and a mysqldump backup. A browser talks only to the API. Inside MySQL, SQL passes through the engine, into memory pages, and writes reach the disk. Drag or use arrow keys to turn it.">
       <div id="tags2"></div>
@@ -162,9 +163,9 @@ footer{font-size:14px}
     <p>Each box is a separate program with its own memory. They only know about each other through a network address, a port number, and a language they agreed to speak.</p>
     <div class="flow">
       <div class="prog">
-        <h3>Browser or curl</h3>
+        <h3>Any HTTP client</h3>
         <dl>
-          <dt>Runs on</dt><dd>Your Mac</dd>
+          <dt>Examples</dt><dd>curl, Postman, a browser, a mobile app, another service</dd>
           <dt>Its job</dt><dd>Asks for something and shows the answer</dd>
           <dt>Knows</dt><dd>Only the API's address, <code>localhost:8000</code></dd>
           <dt>Never sees</dt><dd>SQL, the database, or its password</dd>
@@ -304,10 +305,10 @@ footer{font-size:14px}
 <script>
 {
 const STEPS = [
-  {d: "Three programs are running. The API opened 5 connections to MySQL when it started, and they stay open, idle, waiting. The browser has no connection yet: HTTP connections come and go with each request.",
+  {d: "Three programs are running. The API opened 5 connections to MySQL when it started, and they stay open, idle, waiting. On the left are the kinds of clients that can call the API: a terminal, Postman, a browser, a mobile app, another service. None of them is connected yet, because HTTP connections come and go with each request. The steps follow curl.",
    log: "db pool ready: coffee@127.0.0.1:3306/coffee", hl: ["pool", "tubes"], hot: false},
   {d: "curl connects to port 8000 and sends GET /menu?category=coffee. The middleware in main.py gives it the id 4e841ee1 and logs who asked for what.",
-   log: "→ request  GET /menu?category=coffee  client=127.0.0.1  agent=curl/8.7.1", hl: ["laptop", "http", "mw"], tag: "GET /menu?category=coffee"},
+   log: "→ request  GET /menu?category=coffee  client=127.0.0.1  agent=curl/8.7.1", hl: ["client", "http", "mw"], tag: "GET /menu?category=coffee"},
   {d: "FastAPI checks that category is coffee, tea or pastry, then calls list_items(). A bad value stops here with a 422, and MySQL is never contacted.",
    log: "(no log line)", hl: ["route"], tag: "category = coffee"},
   {d: "list_items() builds the SQL. run_query() borrows one of the 5 open connections and sends the SQL text, with the value 'coffee' sent separately as a parameter.",
@@ -317,7 +318,7 @@ const STEPS = [
   {d: "Four rows travel back over the same connection. run_query() logs them and returns the connection to the pool. It stays open for the next request.",
    log: "result   4 rows in 3.0ms  [{\"id\": 1, \"name\": \"Espresso\", \"price\": \"3.00\", ...}, ...]", hl: ["rq", "tube", "pool"], tag: "4 rows"},
   {d: "Pydantic turns the rows into JSON (1 becomes true). The middleware adds the X-Request-ID header and logs the status. curl prints the answer.",
-   log: "← response 200  5.7ms", hl: ["mw", "http", "laptop"], tag: "200 OK · JSON"},
+   log: "← response 200  5.7ms", hl: ["mw", "http", "client"], tag: "200 OK · JSON"},
 ];
 
 const $ = s => document.querySelector(s);
@@ -364,7 +365,7 @@ function build() {
 
   const scene = new T.Scene();
   const cam = new T.PerspectiveCamera(35, 1, 0.1, 200);
-  const target = new T.Vector3(0.6, 1.5, 0.3);
+  const target = new T.Vector3(-0.9, 1.4, 0.4);
   scene.add(new T.HemisphereLight(0xe4ecff, 0x0b1f4b, 0.85));
   const sun = new T.DirectionalLight(0xffffff, 0.95);
   sun.position.set(-7, 13, 9);
@@ -408,20 +409,48 @@ function build() {
     if (sub) { g.font = `500 ${h * 0.26}px "Red Hat Mono", monospace`; g.globalAlpha = 0.7; g.fillText(sub, w / 2, h * 0.75); }
   };
 
-  // Frontend: a laptop showing the API docs page.
-  box("laptop", 2.4, 0.12, 1.6, 0xdfe6f3, -5.8, 0.06, 0.1);
-  const screen = box("laptop", 2.4, 1.5, 0.08, 0xc9d3e6, -5.8, 0.84, -0.68);
-  screen.rotation.x = -0.18;
-  const ui = panel(2.24, 1.34, (g, w, h) => {
-    g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h);
-    g.fillStyle = "#e9edf5"; g.fillRect(0, 0, w, h * 0.16);
-    g.fillStyle = "#ffffff"; g.fillRect(w * 0.04, h * 0.035, w * 0.92, h * 0.09);
-    g.fillStyle = "#0b1f4b"; g.font = `500 ${h * 0.065}px "Red Hat Mono", monospace`; g.textBaseline = "middle";
-    g.fillText("localhost:8000/menu", w * 0.07, h * 0.08);
-    g.font = `500 ${h * 0.06}px "Red Hat Mono", monospace`;
-    ['[', '  {"name": "Espresso",', '   "price": "3.00",', '   "available": true},', '  {"name": "Flat White",', '   "price": "4.50", ...'].forEach((l, i) => g.fillText(l, w * 0.07, h * (0.27 + i * 0.11)));
-  });
-  ui.position.z = 0.045; screen.add(ui);
+  // Clients: anything that speaks HTTP. curl (front) is the one the steps follow.
+  const V = (x, y, z) => new T.Vector3(x, y, z);
+  const scr = (bg, fg, rows, head, hb = "#0b1f4b") => (g, w, h) => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.textBaseline = "middle";
+    let y = h * 0.12;
+    if (head) {
+      g.fillStyle = hb; g.fillRect(0, 0, w, h * 0.17);
+      g.fillStyle = "#fff"; g.font = `700 ${Math.min(h * 0.09, w * 0.07)}px "Red Hat Display", sans-serif`; g.fillText(head, w * 0.05, h * 0.085);
+      y = h * 0.28;
+    }
+    g.fillStyle = fg; g.font = `500 ${Math.min(h * 0.075, w * 0.06)}px "Red Hat Mono", monospace`;
+    rows.forEach((r, i) => g.fillText(r, w * 0.05, y + i * h * 0.13));
+  };
+  function monitor(key, x, z, ry, draw) {
+    const g = new T.Group();
+    const foot = add(key, new T.Mesh(new T.BoxGeometry(0.8, 0.05, 0.5), mat(0x9aa8c4))); foot.position.y = 0.03;
+    const stand = add(key, new T.Mesh(new T.BoxGeometry(0.16, 0.55, 0.16), mat(0x9aa8c4))); stand.position.y = 0.3;
+    const screen = add(key, new T.Mesh(new T.BoxGeometry(2.0, 1.3, 0.09), mat(0x1c2a4f))); screen.position.y = 1.2;
+    const ui = panel(1.88, 1.18, draw); ui.position.z = 0.046; screen.add(ui);
+    g.add(foot, stand, screen); g.position.set(x, 0, z); g.rotation.y = ry; scene.add(g);
+  }
+  monitor("client", -6.0, 0.2, 0.1, scr("#06122e", "#8fd3ff", ['$ curl "localhost:8000/menu', '       ?category=coffee"', '[{"id": 1, "name": "Espresso",', '  "price": "3.00", ...}]', "$ _"], "Terminal", "#1a3672"));
+  monitor(null, -4.4, -3.6, 0.15, scr("#ffffff", "#0b1f4b", ["GET  {{baseUrl}}/menu", "", "200 OK   5.7 ms", "Tests: 2/2 passed"], "Postman · Coffee Shop API", "#ff6c37"));
+  const lap = new T.Group();
+  const base = add(null, new T.Mesh(new T.BoxGeometry(2.0, 0.1, 1.35), mat(0xdfe6f3))); base.position.y = 0.05;
+  const lid = add(null, new T.Mesh(new T.BoxGeometry(2.0, 1.3, 0.07), mat(0xc9d3e6))); lid.position.set(0, 0.75, -0.6); lid.rotation.x = -0.18;
+  const lui = panel(1.88, 1.18, scr("#ffffff", "#0b1f4b", ["GET     /menu", "POST    /menu", "GET     /menu/{id}", "PUT     /menu/{id}", "DELETE  /menu/{id}"], "localhost:8000/docs"));
+  lui.position.z = 0.04; lid.add(lui);
+  lap.add(base, lid); lap.position.set(-8.4, 0, -2.4); lap.rotation.y = 0.3; scene.add(lap);
+  box(null, 0.8, 0.12, 0.5, 0x9aa8c4, -9.2, 0.06, 2.4);
+  const phone = add(null, new T.Mesh(new T.BoxGeometry(0.72, 1.4, 0.08), mat(0x1c2a4f)));
+  phone.position.set(-9.2, 0.8, 2.35); phone.rotation.set(-0.22, 0.35, 0);
+  const pui = panel(0.64, 1.3, scr("#ffffff", "#0b1f4b", ["Espresso   3.00", "Flat White 4.50", "Cappuccino 4.25", "Croissant  3.25"], "Coffee Shop"));
+  pui.position.z = 0.041; phone.add(pui);
+  const svc = box(null, 1.5, 1.1, 1.2, 0xc9d3e6, -4.8, 0.55, 3.4);
+  const sui = panel(1.36, 0.9, scr("#0b1f4b", "#8fd3ff", ["calls GET /menu", "every minute", "● ● ●"], "order-service", "#1a3672"));
+  sui.position.z = 0.601; svc.add(sui);
+  // Each client's name on an upright plate just above it: back-row plates sit higher on screen, so front devices never cover them.
+  for (const [name, x, y, z] of [["curl in a terminal", -6.0, 2.2, 0.2], ["Postman", -4.4, 2.2, -3.6], ["browser", -8.4, 1.75, -2.4], ["mobile app", -9.2, 1.85, 2.4], ["another service", -4.8, 1.45, 3.4]]) {
+    const sign = panel(2.2, 0.42, words(name, null, "#8fd3ff"));
+    sign.rotation.y = -0.32; sign.position.set(x, y, z); scene.add(sign);
+  }
 
   // Backend: the FastAPI process as four stacked layers, request enters at the top.
   const layers = [["pool", "connection pool", "5 open MySQL connections", 0.35, 0xd6e4ff], ["rq", "run_query()", "app/db.py", 1.05, 0xf4f6fb], ["route", "route: list_items()", "app/main.py", 1.75, 0xf4f6fb], ["mw", "middleware", "log_requests()", 2.45, 0xf4f6fb]];
@@ -461,9 +490,11 @@ function build() {
 
   // Wires. HTTP is faint at rest because it only exists during a request; the 5 MySQL lines are always there.
   const pipe = (key, curve, r, color, opacity = 1) => add(key, new T.Mesh(new T.TubeGeometry(curve, 48, r, 10, false), mat(color, {transparent: opacity < 1, opacity, emissive: 0x000000})), false);
-  const V = (x, y, z) => new T.Vector3(x, y, z);
-  const http = new T.CatmullRomCurve3([V(-4.7, 1.1, -0.45), V(-3.1, 3.3, 0.3), V(-1.32, 2.45, 0.4)]);
+  // Every client reaches the same door: the middleware, on port 8000.
+  const arc = (a, z) => new T.CatmullRomCurve3([a, V((a.x - 1.32) / 2, 3.1, (a.z + z) / 2), V(-1.32, 2.45, z)]);
+  const http = arc(V(-5.0, 1.2, 0.3), 0.4);
   pipe("http", http, 0.07, 0xffffff, 0.35);
+  [[V(-7.5, 1.2, -2.8), -0.5], [V(-3.4, 1.25, -3.7), -0.8], [V(-8.9, 1.5, 2.4), 0.7], [V(-4.05, 0.9, 3.4), 0.9]].forEach(([a, z]) => pipe(null, arc(a, z), 0.045, 0xffffff, 0.2));
   const tubes = [-0.6, -0.3, 0, 0.3, 0.6].map(z => new T.LineCurve3(V(1.32, 0.35, z), V(6.5 - Math.sqrt(0.95 ** 2 - z * z), 0.35, z)));
   tubes.forEach((c, i) => pipe(i === 2 ? "tube" : "tubes", c, 0.06, 0x8fd3ff));
   (parts.tubes ??= []).push(...parts.tube);
@@ -495,13 +526,13 @@ function build() {
 
   // HTML labels pinned to 3D points.
   const tags = [];
-  function tag(html, pos, cls = "") {
+  function tag(html, pos, cls = "", below = false) {
     const el = document.createElement("div");
     el.className = "tag " + cls;
     for (const [i, t] of html.entries()) { const n = document.createElement(i ? "span" : "b"); n.textContent = t; el.append(n); }
-    tagBox.append(el); tags.push({el, pos}); return el;
+    tagBox.append(el); tags.push({el, pos, below}); return el;
   }
-  tag(["Frontend", "browser or curl, on your Mac"], V(-5.8, 2.35, -0.6));
+  tag(["Clients", "anything that speaks HTTP"], V(-7, 4.4, 0));
   tag(["Backend", "FastAPI in Python · port 8000"], V(0, 3.35, 0));
   tag(["Database", "MySQL 8.4 in Docker · port 3306"], V(6.5, 3.95, 0));
   tag(["", "HTTP"], http.getPoint(0.45).add(V(0, 0.35, 0)), "soft");
@@ -509,7 +540,7 @@ function build() {
   const pTag = tag([""], packet.position, "pk");
   pTag.firstChild.remove();
 
-  let az = -0.32, el = 0.42, r = 16.5, W = 1, H = 1;
+  let az = -0.32, el = 0.42, r = 19, W = 1, H = 1;
   function place() {
     cam.position.set(target.x + r * Math.cos(el) * Math.sin(az), target.y + r * Math.sin(el), target.z + r * Math.cos(el) * Math.cos(az));
     cam.lookAt(target);
@@ -518,7 +549,7 @@ function build() {
     W = stage.clientWidth; H = stage.clientHeight;
     renderer.setSize(W, H, false);
     cam.aspect = W / H; cam.updateProjectionMatrix();
-    r = 16.5 * Math.max(1, 1.75 / cam.aspect);
+    r = 19 * Math.max(1, 1.75 / cam.aspect);
     place();
   });
   ro.observe(stage);
@@ -589,7 +620,7 @@ function build() {
       if (g === tags.at(-1)) v.y += 0.32;
       v.project(cam);
       g.el.style.visibility = v.z > 1 || (g === tags.at(-1) && !packet.visible) ? "hidden" : "visible";
-      g.el.style.transform = `translate(${(v.x * 0.5 + 0.5) * W}px, ${(-v.y * 0.5 + 0.5) * H}px) translate(-50%, -100%)`;
+      g.el.style.transform = `translate(${(v.x * 0.5 + 0.5) * W}px, ${(-v.y * 0.5 + 0.5) * H}px) translate(-50%, ${g.below ? "4px" : "-100%"})`;
     }
     requestAnimationFrame(loop);
   }
