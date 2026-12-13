@@ -25,13 +25,22 @@ and **logs every step** of every request, so you can see exactly what happens be
 
 ## Run it
 
+![Starting MySQL and the API on the left, then calling it with curl on the right: each request's SQL and result appear in the logs](docs/demo.webp)
+
+*Left: MySQL starts, then the API. Right: two curl calls. Every request logs its SQL and the rows that came back.
+The clip leaves out step 2 and `--reload`. To re-record it, see the top of [docs/demo.tape](docs/demo.tape).*
+
 You need **Docker Desktop** (running) and **Python 3.13**.
 
 > Why not 3.15? `mysql-connector-python` still uses an SSL setting that Python 3.15 removed,
 > so it crashes on import. Install 3.13 with `brew install python@3.13`.
 
 ```bash
+# 0. Get the code. Run every command below from this coffee-api folder.
+git clone https://github.com/justbixh/coffee-api && cd coffee-api
+
 # 1. Start MySQL. The first start creates the table and 8 menu items from init.sql.
+#    The very first time, Docker also downloads the MySQL image (about 1 GB).
 docker compose up -d --wait
 
 # 2. Install the Python packages into a virtual environment.
@@ -44,6 +53,17 @@ uvicorn app.main:app --reload --no-access-log
 `--no-access-log` turns off uvicorn's own one-line request log, because our middleware
 already logs every request (with more detail).
 
+This terminal is now busy showing the logs: keep it visible. Open a **second terminal** for
+everything else:
+
+```bash
+cd coffee-api && source .venv/bin/activate
+```
+
+`port is already allocated` on 3306? Another MySQL is already running on your Mac. Stop it
+(`brew services stop mysql`), or change the left-hand port in `docker-compose.yml` and set
+`DB_PORT` to match in `.env`.
+
 Optional: `cp .env.example .env` and edit it. Without a `.env` the defaults in
 `app/settings.py` are used, and they already match `docker-compose.yml`.
 
@@ -52,7 +72,7 @@ Optional: `cp .env.example .env` and edit it. Without a `.env` the defaults in
 Open **http://localhost:8000/docs**. Every endpoint has a **Try it out** button.
 Watch your terminal while you click.
 
-Or with curl:
+Or with curl, in the second terminal:
 
 ```bash
 curl "localhost:8000/menu?category=coffee"
@@ -65,6 +85,11 @@ curl -X PUT localhost:8000/menu/1 -H 'content-type: application/json' \
 curl -X DELETE localhost:8000/menu/1
 curl localhost:8000/health
 ```
+
+The PUT and DELETE lines change the sample data (Espresso is renamed, then removed), and each
+POST adds another Mocha. To get the original 8 items back: `docker compose down -v && docker compose up -d --wait`
+(this deletes all data). In the clip above, `| jq` only makes the JSON readable: `brew install jq`,
+or leave it off.
 
 | Method | Path | Does |
 |---|---|---|
@@ -114,7 +139,9 @@ coffee-api/
 ├── DATABASE.md       use the mysql command line: connect, query, back up, reset
 ├── docker-compose.yml runs MySQL
 ├── .env.example      every setting you can change
-└── docs/architecture.excalidraw   the diagram (see below)
+├── docs/architecture.excalidraw   the diagram (see below)
+├── docs/*.html       explainer pages (see "Explainer pages")
+└── docs/demo.tape    script that records docs/demo.webp, the clip above
 ```
 
 ## Follow one request through the logs
@@ -179,9 +206,10 @@ All settings are in `.env.example`. Two worth trying:
 
 ## Tests
 
-With MySQL running:
+With MySQL running, in a terminal where the venv is active:
 
 ```bash
+source .venv/bin/activate   # if this terminal doesn't show (.venv) yet
 pytest -q
 ```
 
@@ -212,6 +240,8 @@ Open these in a browser:
 - `docs/tool-map.html`: every layer of this project, the common alternatives at each one, and
   why we picked what we did. It starts with "Does Python come with MySQL?" (No, it comes with
   SQLite.)
+- `docs/tool-path.html`: the same choices as a picture: product logos, with a pink line through
+  the tool picked at each layer and the alternatives beside it.
 
 ## Ideas for next steps
 
