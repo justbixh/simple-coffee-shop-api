@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the coffee API reaches MySQL</title>
+<meta name="claude:search" content="An interactive 3D explainer of how a browser, a Python FastAPI backend and a MySQL database connect, with a step-through of one request travelling from curl to MySQL and back, and a second 3D scene of one MySQL server with many clients plugged in and data flowing through memory to disk. You turn the model, step through or play the request, and read real log lines. Also explains database servers and clients, connection pooling and what MySQL does with a query. Architecture diagram, system model, database tutorial.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e6ebf7);--muted:light-dark(#4a5878,#a5b1cc);--panel:light-dark(#f2f5fb,#0e1b3d);--line:light-dark(#d8deeb,#203260);--band:light-dark(#0b1f4b,#070f26);--sky:#8fd3ff;--hot:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:12px}
+h3{font-size:20px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:68ch}
+code,pre,.mono{font-family:"Red Hat Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere}
+pre,.scroll{overflow-x:auto}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+.dark{background:var(--band);color:#eef2fb}
+.dark p{color:#c9d3ea}
+header.band{padding-bottom:12px}
+header p{font-size:18px;margin-top:14px}
+.hero{padding-top:12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:stretch}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+#stage,#stage2{position:relative;height:clamp(360px,58vh,600px);border-radius:14px;background:radial-gradient(120% 90% at 30% 10%,#173a7a,#0b1f4b 70%);overflow:hidden;touch-action:pan-y;cursor:grab}
+#stage:active,#stage2:active{cursor:grabbing}
+#stage canvas,#stage2 canvas{display:block;width:100%;height:100%}
+.tag{position:absolute;left:0;top:0;pointer-events:none;text-align:center;white-space:nowrap;color:#fff;font:500 13px/1.25 "Red Hat Text",sans-serif;text-shadow:0 1px 3px #0b1f4b}
+.tag b{display:block;font:700 17px/1.1 "Red Hat Display",sans-serif}
+.tag.pk{background:var(--hot);padding:4px 9px;border-radius:6px;font:500 13px "Red Hat Mono",monospace;text-shadow:none}
+.tag.soft{color:var(--sky)}
+#hint,#hint2{position:absolute;right:12px;bottom:10px;font-size:13px;color:#a9bde6;pointer-events:none}
+#nogl[hidden],#nogl2[hidden]{display:none}
+#nogl,#nogl2{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#c9d3ea}
+#stage2{height:clamp(420px,62vh,700px);margin-top:18px}
+#clients h2{color:#fff}
+.key{display:flex;flex-wrap:wrap;gap:20px;margin:14px 0 0;color:#c9d3ea;font-size:15px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;vertical-align:-1px}
+aside{background:#10295e;border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+aside ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+aside li button{width:100%;text-align:left;min-height:44px;padding:8px 12px;border-radius:8px;border:0;background:transparent;color:#dfe6f6}
+aside li button:hover{background:#1a3672}
+aside li button[aria-current=step]{background:var(--hot);color:#fff;font-weight:700}
+#desc{color:#dfe6f6;margin:0;min-height:6.2em}
+.ctl{display:flex;gap:8px;flex-wrap:wrap}
+.ctl button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid #3a5590;background:#0b1f4b;color:#fff}
+.ctl #play{background:#fff;color:#0b1f4b;border-color:#fff;font-weight:700;flex:1 1 100%}
+.ctl #reset{flex:1}
+.log{margin-top:14px;background:#06122e;border-radius:10px;padding:12px 14px;font-size:14px;color:#ff8db5;overflow-x:auto;white-space:nowrap}
+.log span{color:#7f93bf}
+section.band:nth-of-type(even){background:var(--panel)}
+.flow{display:grid;grid-template-columns:minmax(0,1fr) 190px minmax(0,1fr) 190px minmax(0,1fr);gap:12px;align-items:center;margin-top:22px}
+@media(max-width:1000px){.flow{grid-template-columns:minmax(0,1fr)}}
+.prog{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:18px}
+.prog dl{margin:0;display:grid;gap:8px}
+.prog dt{font-size:13px;color:var(--muted)}
+.prog dd{margin:0}
+.wire{text-align:center;padding:10px;color:var(--muted);font-size:14px}
+.wire strong{display:block;color:var(--ink);font-family:"Red Hat Display",sans-serif;font-size:17px}
+.wire .ln{height:4px;border-radius:2px;margin:8px 0;background:var(--sky)}
+.wire.http .ln{background:repeating-linear-gradient(90deg,var(--sky) 0 10px,transparent 10px 18px)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);margin-top:18px}
+@media(max-width:800px){.two{grid-template-columns:minmax(0,1fr)}}
+.clients{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.clients li{border-left:4px solid var(--sky);padding:4px 0 4px 14px}
+.clients li.us{border-color:var(--hot)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:500}
+td.mono{font-size:13px}
+tr.us td{color:var(--hot);font-weight:500}
+.cap{font-size:14px;color:var(--muted);margin-top:10px}
+.cmd{display:flex;gap:8px;align-items:center;background:#06122e;color:#e6ebf7;border-radius:8px;padding:6px 6px 6px 12px;margin:8px 0}
+.cmd code{flex:1;font-size:14px}
+.cmd button{min-height:36px;padding:0 12px;border-radius:6px;border:0;background:#1a3672;color:#fff;font-size:14px}
+.bars{display:grid;gap:14px;margin:18px 0 8px}
+.bar .lbl{display:flex;justify-content:space-between;gap:12px;font-size:15px;margin-bottom:5px}
+.bar .lbl b{font-family:"Red Hat Display",sans-serif;font-size:22px}
+.bar .fill{height:26px;border-radius:6px;background:var(--sky)}
+.bar.hot .fill{background:var(--hot)}
+.steps{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0;padding:0;list-style:none}
+.steps li{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:14px}
+.steps li+li::before{content:"→ ";color:var(--muted)}
+.pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0 0;padding:0;list-style:none}
+@media(max-width:900px){.pipe{grid-template-columns:minmax(0,1fr)}}
+.pipe li{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px}
+.pipe li:last-child{border-color:var(--hot)}
+.pipe p{font-size:15px;margin:0}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,36px);margin-top:18px}
+@media(max-width:800px){.why{grid-template-columns:minmax(0,1fr)}}
+.why h3{color:var(--hot)}
+footer{font-size:14px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="band dark">
+  <div class="wrap">
+    <h1>How the coffee API reaches MySQL</h1>
+    <p>Three separate programs, two conversations. The browser talks HTTP to Python. Python talks SQL to MySQL. Nothing else ever touches the data.</p>
+  </div>
+</header>
+
+<div class="band dark hero">
+  <div class="wrap">
+    <div class="grid">
+      <div id="stage" tabindex="0" aria-label="3D model of the browser, the FastAPI backend and the MySQL database. Drag or use arrow keys to turn it.">
+        <div id="tags"></div>
+        <div id="hint">Drag to turn</div>
+        <div id="nogl" hidden>This browser can't show 3D graphics. The steps on the right and the sections below explain the same thing.</div>
+      </div>
+      <aside>
+        <ol id="steps">
+          <li><button data-i="0">The setup: who is connected</button></li>
+          <li><button data-i="1">1 &nbsp;Request arrives</button></li>
+          <li><button data-i="2">2 &nbsp;Input checked</button></li>
+          <li><button data-i="3">3 &nbsp;SQL sent to MySQL</button></li>
+          <li><button data-i="4">4 &nbsp;MySQL runs it</button></li>
+          <li><button data-i="5">5 &nbsp;Rows come back</button></li>
+          <li><button data-i="6">6 &nbsp;Response sent</button></li>
+        </ol>
+        <p id="desc" aria-live="polite"></p>
+        <div class="ctl">
+          <button id="play">Play the whole request</button>
+          <button id="prev" aria-label="Previous step">←</button>
+          <button id="next" aria-label="Next step">→</button>
+          <button id="reset">Reset view</button>
+        </div>
+      </aside>
+    </div>
+    <div class="log mono" aria-live="polite"><span>log&nbsp;&nbsp;</span><span id="log"></span></div>
+  </div>
+</div>
+
+<section class="band dark" id="clients">
+  <div class="wrap">
+    <h2>One database, many clients</h2>
+    <div id="stage2" tabindex="0" aria-label="3D model of one MySQL server with several clients connected through port 3306: the FastAPI app with 5 pooled connections, the mysql command-line tool, a GUI app and a mysqldump backup. A browser talks only to the API. Inside MySQL, SQL passes through the engine, into memory pages, and writes reach the disk. Drag or use arrow keys to turn it.">
+      <div id="tags2"></div>
+      <div id="hint2">Drag to turn</div>
+      <div id="nogl2" hidden>This browser can't show 3D graphics.</div>
+    </div>
+    <p class="key"><span><i style="background:#e0115f"></i>SQL going in</span><span><i style="background:#8fd3ff"></i>rows coming out</span><span><i style="background:#fff"></i>saved to disk</span></p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Three programs, two conversations</h2>
+    <p>Each box is a separate program with its own memory. They only know about each other through a network address, a port number, and a language they agreed to speak.</p>
+    <div class="flow">
+      <div class="prog">
+        <h3>Browser or curl</h3>
+        <dl>
+          <dt>Runs on</dt><dd>Your Mac</dd>
+          <dt>Its job</dt><dd>Asks for something and shows the answer</dd>
+          <dt>Knows</dt><dd>Only the API's address, <code>localhost:8000</code></dd>
+          <dt>Never sees</dt><dd>SQL, the database, or its password</dd>
+        </dl>
+      </div>
+      <div class="wire http">
+        <strong>HTTP + JSON</strong>
+        <div class="ln"></div>
+        port 8000<br>one request, one answer, then the line is free
+      </div>
+      <div class="prog">
+        <h3>FastAPI backend</h3>
+        <dl>
+          <dt>Runs on</dt><dd>Your Mac, as a Python process started by <code>uvicorn</code></dd>
+          <dt>Its job</dt><dd>Checks requests, turns them into SQL, turns rows into JSON</dd>
+          <dt>Knows</dt><dd>The database's address and password, from <code>.env</code></dd>
+          <dt>Code</dt><dd><code>app/main.py</code>, <code>app/db.py</code></dd>
+        </dl>
+      </div>
+      <div class="wire">
+        <strong>MySQL protocol</strong>
+        <div class="ln"></div>
+        port 3306<br>SQL text goes out, rows come back, over 5 lines that stay open
+      </div>
+      <div class="prog">
+        <h3>MySQL server</h3>
+        <dl>
+          <dt>Runs on</dt><dd>A Linux container in Docker, with port 3306 passed through to your Mac</dd>
+          <dt>Its job</dt><dd>Stores the rows, runs SQL, keeps the data safe on disk</dd>
+          <dt>Knows</dt><dd>Nothing about HTTP, JSON or browsers</dd>
+          <dt>Data lives in</dt><dd>The Docker volume <code>mysql_data</code></dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>MySQL is a server. Everything that talks to it is a client.</h2>
+    <p>MySQL is a program that waits on port 3306. A client connects, logs in with a user and password, picks a database, and then sends SQL as plain text. MySQL doesn't care what kind of program the client is. Our Python API is one client among many.</p>
+    <div class="two">
+      <div>
+        <ul class="clients">
+          <li class="us"><strong>Our API</strong>: the <code>mysql-connector-python</code> library in <code>app/db.py</code>. It opens 5 connections when the app starts and keeps them.</li>
+          <li><strong>The mysql command-line tool</strong>: a terminal where you type SQL yourself.
+            <div class="cmd"><code>docker compose exec mysql mysql -ucoffee -pcoffee coffee</code><button data-copy>Copy</button></div>
+          </li>
+          <li><strong>A desktop app</strong> such as TablePlus, DBeaver or MySQL Workbench. Connect to host <code>127.0.0.1</code>, port <code>3306</code>, user and password <code>coffee</code>, database <code>coffee</code>.</li>
+          <li><strong>The tests</strong>: they go through the API, so they use the same pool.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>What MySQL sees while the API is running</h3>
+        <p>Run this inside the mysql tool to list every client connected as <code>coffee</code>:</p>
+        <div class="cmd"><code>SHOW PROCESSLIST;</code><button data-copy>Copy</button></div>
+        <div class="scroll">
+          <table>
+            <thead><tr><th>Id</th><th>Host</th><th>Command</th><th>Time</th></tr></thead>
+            <tbody>
+              <tr class="us"><td>70</td><td class="mono">192.168.65.1:22084</td><td>Sleep</td><td>3 s</td></tr>
+              <tr class="us"><td>71</td><td class="mono">192.168.65.1:28021</td><td>Sleep</td><td>3 s</td></tr>
+              <tr class="us"><td>72</td><td class="mono">192.168.65.1:43816</td><td>Sleep</td><td>3 s</td></tr>
+              <tr class="us"><td>73</td><td class="mono">192.168.65.1:29824</td><td>Sleep</td><td>3 s</td></tr>
+              <tr class="us"><td>74</td><td class="mono">192.168.65.1:28865</td><td>Sleep</td><td>3 s</td></tr>
+              <tr><td>76</td><td class="mono">localhost</td><td>Query</td><td>0 s</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="cap">Real output, captured on this Mac. The five Sleep rows are the API's pool: logged in, idle, waiting for SQL. <code>192.168.65.1</code> is your Mac as seen from inside Docker. The last row is the mysql tool that asked the question.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>A connection is a phone call that stays open</h2>
+    <p>Before any SQL can run, the client and MySQL go through a handshake. Doing that on every request is wasted work, so the API makes the calls once at startup and lends them out. That is a connection pool.</p>
+    <ul class="steps">
+      <li>Open a network connection to port 3306</li>
+      <li>MySQL sends a greeting</li>
+      <li>Client logs in with user and password</li>
+      <li>Client picks database <code>coffee</code></li>
+      <li>Ready for SQL</li>
+    </ul>
+    <div class="bars">
+      <div class="bar"><div class="lbl"><span>New connection, then <code>SELECT 1</code></span><b>3.84 ms</b></div><div class="fill" style="width:100%"></div></div>
+      <div class="bar hot"><div class="lbl"><span>Borrow from the pool, then <code>SELECT 1</code></span><b>0.79 ms</b></div><div class="fill" style="width:20.6%"></div></div>
+    </div>
+    <p class="cap">Median of 30 tries each, measured on this Mac with MySQL in Docker. With a database on another machine the handshake costs much more, so a pool matters even more.</p>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>What MySQL does with your SQL</h2>
+    <p>The SQL arrives as plain text. MySQL turns it into rows in five stages.</p>
+    <ol class="pipe">
+      <li><h3>Parse</h3><p>Checks the grammar and that <code>menu</code> and its columns exist. A typo fails here.</p></li>
+      <li><h3>Plan</h3><p>Picks the cheapest way to find the rows. <code>EXPLAIN</code> in front of a query shows the plan.</p></li>
+      <li><h3>Execute</h3><p>Follows the plan, applies <code>WHERE category = 'coffee'</code> and sorts by id.</p></li>
+      <li><h3>InnoDB</h3><p>The storage engine. It keeps recently used data in a 128 MB memory cache, the buffer pool, so a repeated query doesn't hit the disk.</p></li>
+      <li><h3>Disk</h3><p>The real files, in the Docker volume <code>mysql_data</code>. They survive restarts. <code>docker compose down -v</code> deletes them.</p></li>
+    </ol>
+    <div class="two">
+      <div>
+        <h3>Looking up one item by id</h3>
+        <p><code>WHERE id = 1</code> gets the plan <code>type=const, key=PRIMARY, rows=1</code>. The primary key is an index, a sorted lookup structure, so MySQL jumps straight to the one row.</p>
+      </div>
+      <div>
+        <h3>Filtering by category</h3>
+        <p><code>WHERE category = 'coffee'</code> gets <code>type=index, Using where</code>. <code>category</code> has no index, so MySQL walks every row in id order and keeps the matches. That's instant for 8 rows. With a million rows you would add an index on <code>category</code>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Why the browser never talks to MySQL directly</h2>
+    <div class="why">
+      <div><h3>The password would leak</h3><p>To connect, a client needs the database password. Anything sent to a browser can be read by whoever uses it. The password stays in <code>.env</code> on the backend.</p></div>
+      <div><h3>No one would check the input</h3><p>A client with a direct connection can run any SQL, including <code>DELETE FROM menu</code>. The API only allows six specific actions and validates every value first.</p></div>
+      <div><h3>The answer needs shaping</h3><p>MySQL returns <code>available</code> as <code>1</code> and prices as decimals. The API turns them into clean JSON, adds a request id, and logs every step.</p></div>
+    </div>
+  </div>
+</section>
+
+<footer class="band dark">
+  <div class="wrap">
+    <p>Part of the <code>coffee-api</code> project: <code>app/main.py</code>, <code>app/db.py</code>, <code>docker-compose.yml</code>. Log lines, connection lists and timings on this page are real output from the running project.</p>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const STEPS = [
+  {d: "Three programs are running. The API opened 5 connections to MySQL when it started, and they stay open, idle, waiting. The browser has no connection yet: HTTP connections come and go with each request.",
+   log: "db pool ready: coffee@127.0.0.1:3306/coffee", hl: ["pool", "tubes"], hot: false},
+  {d: "curl connects to port 8000 and sends GET /menu?category=coffee. The middleware in main.py gives it the id 4e841ee1 and logs who asked for what.",
+   log: "→ request  GET /menu?category=coffee  client=127.0.0.1  agent=curl/8.7.1", hl: ["laptop", "http", "mw"], tag: "GET /menu?category=coffee"},
+  {d: "FastAPI checks that category is coffee, tea or pastry, then calls list_items(). A bad value stops here with a 422, and MySQL is never contacted.",
+   log: "(no log line)", hl: ["route"], tag: "category = coffee"},
+  {d: "list_items() builds the SQL. run_query() borrows one of the 5 open connections and sends the SQL text, with the value 'coffee' sent separately as a parameter.",
+   log: "sql      SELECT id, name, category, price, available, created_at FROM menu WHERE 1=1 AND category = %s ORDER BY id  params=('coffee',)", hl: ["rq", "pool", "tube"], tag: "SELECT … WHERE category = %s"},
+  {d: "MySQL parses the SQL, picks a plan, and InnoDB reads the rows from its memory cache, or from the data files on the volume if they aren't cached.",
+   log: "(inside MySQL, no log line)", hl: ["mysql", "volume", "tube"], tag: "parse → plan → read"},
+  {d: "Four rows travel back over the same connection. run_query() logs them and returns the connection to the pool. It stays open for the next request.",
+   log: "result   4 rows in 3.0ms  [{\"id\": 1, \"name\": \"Espresso\", \"price\": \"3.00\", ...}, ...]", hl: ["rq", "tube", "pool"], tag: "4 rows"},
+  {d: "Pydantic turns the rows into JSON (1 becomes true). The middleware adds the X-Request-ID header and logs the status. curl prints the answer.",
+   log: "← response 200  5.7ms", hl: ["mw", "http", "laptop"], tag: "200 OK · JSON"},
+];
+
+const $ = s => document.querySelector(s);
+const stage = $("#stage"), tagBox = $("#tags");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let cur = 0, runId = 0, show = () => {}, travel = () => Promise.resolve();
+
+function go(i) {
+  cur = i;
+  document.querySelectorAll("#steps button").forEach(b => b.setAttribute("aria-current", +b.dataset.i === i ? "step" : "false"));
+  $("#desc").textContent = STEPS[i].d;
+  $("#log").textContent = STEPS[i].log;
+  show(i);
+  return travel(i);
+}
+
+document.querySelectorAll("#steps button").forEach(b => b.addEventListener("click", () => { runId++; go(+b.dataset.i); }));
+$("#prev").addEventListener("click", () => { runId++; go(Math.max(0, cur - 1)); });
+$("#next").addEventListener("click", () => { runId++; go(Math.min(STEPS.length - 1, cur + 1)); });
+$("#play").addEventListener("click", async () => {
+  const id = ++runId;
+  for (let i = 1; i < STEPS.length; i++) {
+    await go(i);
+    await new Promise(r => setTimeout(r, reduce ? 2200 : 1100));
+    if (id !== runId) return;
+  }
+});
+document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(b.previousElementSibling.textContent); b.textContent = "Copied"; }
+  catch { b.textContent = "Select and copy"; }
+  setTimeout(() => b.textContent = "Copy", 1600);
+}));
+
+function build() {
+  const T = window.THREE;
+  let renderer;
+  try { renderer = new T.WebGLRenderer({antialias: true, alpha: true}); } catch { renderer = null; }
+  if (!T || !renderer) { $("#nogl").hidden = false; $("#hint").hidden = true; return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputEncoding = T.sRGBEncoding;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  stage.prepend(renderer.domElement);
+
+  const scene = new T.Scene();
+  const cam = new T.PerspectiveCamera(35, 1, 0.1, 200);
+  const target = new T.Vector3(0.6, 1.5, 0.3);
+  scene.add(new T.HemisphereLight(0xe4ecff, 0x0b1f4b, 0.85));
+  const sun = new T.DirectionalLight(0xffffff, 0.95);
+  sun.position.set(-7, 13, 9);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, {left: -12, right: 12, top: 10, bottom: -10});
+  scene.add(sun);
+
+  const floor = new T.Mesh(new T.PlaneGeometry(40, 30), new T.ShadowMaterial({opacity: 0.3}));
+  floor.rotation.x = -Math.PI / 2;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  const grid = new T.GridHelper(30, 30, 0x3a5590, 0x1d3570);
+  grid.material.transparent = true; grid.material.opacity = 0.45;
+  scene.add(grid);
+
+  const parts = {};
+  const mat = (color, o = {}) => new T.MeshStandardMaterial({color, roughness: 0.55, metalness: 0.05, ...o});
+  function add(key, mesh, shadow = true) {
+    mesh.castShadow = shadow; mesh.receiveShadow = true;
+    mesh.userData.base = {color: mesh.material.color.getHex(), opacity: mesh.material.opacity};
+    scene.add(mesh);
+    if (key) (parts[key] ??= []).push(mesh);
+    return mesh;
+  }
+  const box = (key, w, h, d, color, x, y, z) => { const m = add(key, new T.Mesh(new T.BoxGeometry(w, h, d), mat(color))); m.position.set(x, y, z); return m; };
+
+  // Text painted onto a flat panel, so labels sit on the objects themselves.
+  function panel(w, h, draw) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = Math.round(512 * h / w);
+    draw(c.getContext("2d"), c.width, c.height);
+    const t = new T.CanvasTexture(c);
+    t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: t, transparent: true}));
+  }
+  const words = (text, sub, fg = "#0b1f4b") => (g, w, h) => {
+    g.fillStyle = fg; g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = `700 ${h * (sub ? 0.38 : 0.5)}px "Red Hat Display", sans-serif`;
+    g.fillText(text, w / 2, sub ? h * 0.36 : h / 2);
+    if (sub) { g.font = `500 ${h * 0.26}px "Red Hat Mono", monospace`; g.globalAlpha = 0.7; g.fillText(sub, w / 2, h * 0.75); }
+  };
+
+  // Frontend: a laptop showing the API docs page.
+  box("laptop", 2.4, 0.12, 1.6, 0xdfe6f3, -5.8, 0.06, 0.1);
+  const screen = box("laptop", 2.4, 1.5, 0.08, 0xc9d3e6, -5.8, 0.84, -0.68);
+  screen.rotation.x = -0.18;
+  const ui = panel(2.24, 1.34, (g, w, h) => {
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#e9edf5"; g.fillRect(0, 0, w, h * 0.16);
+    g.fillStyle = "#ffffff"; g.fillRect(w * 0.04, h * 0.035, w * 0.92, h * 0.09);
+    g.fillStyle = "#0b1f4b"; g.font = `500 ${h * 0.065}px "Red Hat Mono", monospace`; g.textBaseline = "middle";
+    g.fillText("localhost:8000/menu", w * 0.07, h * 0.08);
+    g.font = `500 ${h * 0.06}px "Red Hat Mono", monospace`;
+    ['[', '  {"name": "Espresso",', '   "price": "3.00",', '   "available": true},', '  {"name": "Flat White",', '   "price": "4.50", ...'].forEach((l, i) => g.fillText(l, w * 0.07, h * (0.27 + i * 0.11)));
+  });
+  ui.position.z = 0.045; screen.add(ui);
+
+  // Backend: the FastAPI process as four stacked layers, request enters at the top.
+  const layers = [["pool", "connection pool", "5 open MySQL connections", 0.35, 0xd6e4ff], ["rq", "run_query()", "app/db.py", 1.05, 0xf4f6fb], ["route", "route: list_items()", "app/main.py", 1.75, 0xf4f6fb], ["mw", "middleware", "log_requests()", 2.45, 0xf4f6fb]];
+  for (const [key, name, sub, y, color] of layers) {
+    box(key, 2.6, 0.55, 2.0, color, 0, y, 0);
+    const p = panel(2.4, 0.5, words(name, sub));
+    p.position.set(0, y, 1.006); scene.add(p);
+  }
+  box(null, 2.9, 0.08, 2.3, 0x23397a, 0, 0.04, 0);
+
+  // Database: Docker container (glass) holding the MySQL server, data files on a volume outside.
+  const glass = new T.Mesh(new T.BoxGeometry(3.6, 3.3, 2.8), new T.MeshStandardMaterial({color: 0x2496ed, transparent: true, opacity: 0.1, depthWrite: false}));
+  glass.position.set(6.5, 1.65, 0); scene.add(glass);
+  const edges = new T.LineSegments(new T.EdgesGeometry(glass.geometry), new T.LineBasicMaterial({color: 0x6cc0ff}));
+  edges.position.copy(glass.position); scene.add(edges);
+  const dockerTag = panel(1.9, 0.32, words("Docker container", null, "#8fd3ff"));
+  dockerTag.position.set(6.5, 3.05, 1.41); scene.add(dockerTag);
+  for (const y of [0.3, 0.9, 1.5]) {
+    const c = add("mysql", new T.Mesh(new T.CylinderGeometry(0.95, 0.95, 0.5, 48), mat(0x3d7fd0, {roughness: 0.35})));
+    c.position.set(6.5, y, 0);
+  }
+  const table = panel(1.3, 0.9, (g, w, h) => {
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#0b1f4b"; g.fillRect(0, 0, w, h * 0.22);
+    g.fillStyle = "#ffffff"; g.font = `700 ${h * 0.13}px "Red Hat Display", sans-serif`; g.textBaseline = "middle";
+    g.fillText("menu", w * 0.06, h * 0.11);
+    g.fillStyle = "#0b1f4b"; g.font = `500 ${h * 0.1}px "Red Hat Mono", monospace`;
+    [["1", "Espresso", "3.00"], ["2", "Flat White", "4.50"], ["3", "Cappuccino", "4.25"], ["4", "Cold Brew", "4.75"], ["…", "", ""]].forEach((r, i) => {
+      const y = h * (0.32 + i * 0.15);
+      g.fillText(r[0], w * 0.06, y); g.fillText(r[1], w * 0.2, y); g.fillText(r[2], w * 0.74, y);
+    });
+  });
+  table.rotation.x = -Math.PI / 2; table.position.set(6.5, 1.76, 0); scene.add(table);
+  box("volume", 1.9, 0.32, 1.0, 0x9aa8c4, 6.5, 0.16, 2.6);
+  const volTag = panel(1.8, 0.3, words("volume: mysql_data", null));
+  volTag.position.set(6.5, 0.16, 3.106); scene.add(volTag);
+
+  // Wires. HTTP is faint at rest because it only exists during a request; the 5 MySQL lines are always there.
+  const pipe = (key, curve, r, color, opacity = 1) => add(key, new T.Mesh(new T.TubeGeometry(curve, 48, r, 10, false), mat(color, {transparent: opacity < 1, opacity, emissive: 0x000000})), false);
+  const V = (x, y, z) => new T.Vector3(x, y, z);
+  const http = new T.CatmullRomCurve3([V(-4.7, 1.1, -0.45), V(-3.1, 3.3, 0.3), V(-1.32, 2.45, 0.4)]);
+  pipe("http", http, 0.07, 0xffffff, 0.35);
+  const tubes = [-0.6, -0.3, 0, 0.3, 0.6].map(z => new T.LineCurve3(V(1.32, 0.35, z), V(6.5 - Math.sqrt(0.95 ** 2 - z * z), 0.35, z)));
+  tubes.forEach((c, i) => pipe(i === 2 ? "tube" : "tubes", c, 0.06, 0x8fd3ff));
+  (parts.tubes ??= []).push(...parts.tube);
+  pipe(null, new T.LineCurve3(V(6.5, 0.1, 0.9), V(6.5, 0.1, 2.1)), 0.05, 0x6f7f9f);
+
+  // Routes the packet takes inside the backend (in front of the layers) and into MySQL.
+  const F = 1.15, Y = {mw: 2.45, route: 1.75, rq: 1.05, pool: 0.35};
+  const L = (a, b) => new T.LineCurve3(a, b);
+  const seg = {
+    enter: L(V(-1.32, 2.45, 0.4), V(0, Y.mw, F)),
+    mwRoute: L(V(0, Y.mw, F), V(0, Y.route, F)),
+    routeRq: L(V(0, Y.route, F), V(0, Y.rq, F)),
+    rqPool: L(V(0, Y.rq, F), V(0, Y.pool, F)),
+    toTube: L(V(0, Y.pool, F), tubes[2].v1),
+    intoDb: L(tubes[2].v2, V(6.5, 0.9, 0)),
+  };
+  const fwd = c => ({c, rev: false}), back = c => ({c, rev: true});
+  const paths = [null,
+    [fwd(http), fwd(seg.enter)],
+    [fwd(seg.mwRoute)],
+    [fwd(seg.routeRq), fwd(seg.rqPool), fwd(seg.toTube), fwd(tubes[2])],
+    [fwd(seg.intoDb)],
+    [back(seg.intoDb), back(tubes[2]), back(seg.toTube), back(seg.rqPool)],
+    [back(seg.routeRq), back(seg.mwRoute), back(seg.enter), back(http)],
+  ];
+
+  const packet = new T.Mesh(new T.SphereGeometry(0.17, 24, 16), new T.MeshStandardMaterial({color: 0xe0115f, emissive: 0xe0115f, emissiveIntensity: 0.7}));
+  packet.visible = false; scene.add(packet);
+
+  // HTML labels pinned to 3D points.
+  const tags = [];
+  function tag(html, pos, cls = "") {
+    const el = document.createElement("div");
+    el.className = "tag " + cls;
+    for (const [i, t] of html.entries()) { const n = document.createElement(i ? "span" : "b"); n.textContent = t; el.append(n); }
+    tagBox.append(el); tags.push({el, pos}); return el;
+  }
+  tag(["Frontend", "browser or curl, on your Mac"], V(-5.8, 2.35, -0.6));
+  tag(["Backend", "FastAPI in Python · port 8000"], V(0, 3.35, 0));
+  tag(["Database", "MySQL 8.4 in Docker · port 3306"], V(6.5, 3.95, 0));
+  tag(["", "HTTP"], http.getPoint(0.45).add(V(0, 0.35, 0)), "soft");
+  tag(["", "5 open connections"], V(3.6, 0.85, 0.7), "soft");
+  const pTag = tag([""], packet.position, "pk");
+  pTag.firstChild.remove();
+
+  let az = -0.32, el = 0.42, r = 16.5, W = 1, H = 1;
+  function place() {
+    cam.position.set(target.x + r * Math.cos(el) * Math.sin(az), target.y + r * Math.sin(el), target.z + r * Math.cos(el) * Math.cos(az));
+    cam.lookAt(target);
+  }
+  const ro = new ResizeObserver(() => {
+    W = stage.clientWidth; H = stage.clientHeight;
+    renderer.setSize(W, H, false);
+    cam.aspect = W / H; cam.updateProjectionMatrix();
+    r = 16.5 * Math.max(1, 1.75 / cam.aspect);
+    place();
+  });
+  ro.observe(stage);
+
+  let drag = null;
+  stage.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY}; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener("pointermove", e => {
+    if (!drag) return;
+    az -= (e.clientX - drag.x) * 0.006;
+    el = Math.min(1.25, Math.max(0.08, el + (e.clientY - drag.y) * 0.004));
+    drag = {x: e.clientX, y: e.clientY}; place();
+  });
+  const stop = () => drag = null;
+  stage.addEventListener("pointerup", stop); stage.addEventListener("pointercancel", stop);
+  stage.addEventListener("keydown", e => {
+    const k = {ArrowLeft: [0.12, 0], ArrowRight: [-0.12, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08]}[e.key];
+    if (!k) return;
+    e.preventDefault(); az += k[0]; el = Math.min(1.25, Math.max(0.08, el + k[1])); place();
+  });
+  $("#reset").addEventListener("click", () => { az = -0.32; el = 0.42; place(); });
+
+  show = i => {
+    const s = STEPS[i], hot = s.hot !== false ? 0xe0115f : 0x8fd3ff;
+    const lit = new Set(s.hl.flatMap(k => parts[k] || []));
+    for (const m of new Set(Object.values(parts).flat())) {
+      const on = lit.has(m), isPipe = m.geometry.type === "TubeGeometry";
+      m.material.emissive.setHex(on ? hot : 0x000000);
+      m.material.emissiveIntensity = on ? (isPipe ? 0.9 : 0.45) : 0;
+      m.material.color.setHex(on && isPipe ? hot : m.userData.base.color);
+      m.material.opacity = on && isPipe ? 1 : m.userData.base.opacity;
+    }
+    pTag.textContent = s.tag || "";
+    pTag.style.display = s.tag ? "" : "none";
+  };
+
+  let anim = null;
+  travel = i => new Promise(res => {
+    if (anim) anim.res();
+    const segs = paths[i];
+    packet.visible = !!segs;
+    anim = null;
+    if (!segs) return res();
+    const end = segs.at(-1);
+    if (reduce) { packet.position.copy(end.c.getPoint(end.rev ? 0 : 1)); return res(); }
+    anim = {segs, k: 0, t: 0, res};
+  });
+
+  let last = performance.now(), clock = 0;
+  const v = new T.Vector3();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now; clock += dt;
+    if (anim) {
+      const s = anim.segs[anim.k];
+      anim.t += dt / (0.25 + s.c.getLength() * 0.16);
+      if (anim.t >= 1) {
+        anim.k++; anim.t = 0;
+        if (anim.k >= anim.segs.length) { packet.position.copy(s.c.getPoint(s.rev ? 0 : 1)); const done = anim.res; anim = null; done(); }
+      }
+      if (anim) {
+        const c = anim.segs[anim.k], u = anim.t < 0.5 ? 2 * anim.t * anim.t : 1 - ((-2 * anim.t + 2) ** 2) / 2;
+        packet.position.copy(c.c.getPoint(c.rev ? 1 - u : u));
+      }
+    }
+    if (cur === 4 && !reduce) for (const m of parts.mysql) m.material.emissiveIntensity = 0.3 + 0.25 * Math.sin(clock * 5);
+    renderer.render(scene, cam);
+    for (const g of tags) {
+      v.copy(g === tags.at(-1) ? packet.position : g.pos);
+      if (g === tags.at(-1)) v.y += 0.32;
+      v.project(cam);
+      g.el.style.visibility = v.z > 1 || (g === tags.at(-1) && !packet.visible) ? "hidden" : "visible";
+      g.el.style.transform = `translate(${(v.x * 0.5 + 0.5) * W}px, ${(-v.y * 0.5 + 0.5) * H}px) translate(-50%, -100%)`;
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+(document.fonts ? document.fonts.ready : Promise.resolve()).catch(() => {}).then(() => { build(); go(0); });
+}
+</script>
+<script>
+{
+const st = document.getElementById("stage2"), tb = document.getElementById("tags2");
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function build2() {
+  const T = window.THREE;
+  let R;
+  try { R = new T.WebGLRenderer({antialias: true, alpha: true}); } catch { R = null; }
+  if (!T || !R) { document.getElementById("nogl2").hidden = false; return; }
+  R.setPixelRatio(Math.min(devicePixelRatio, 2));
+  R.outputEncoding = T.sRGBEncoding;
+  R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
+  st.prepend(R.domElement);
+
+  const S = new T.Scene(), cam = new T.PerspectiveCamera(32, 2, 0.1, 300);
+  const V = (x, y, z) => new T.Vector3(x, y, z);
+  const target = V(-2, 1.7, 2.2);
+  S.add(new T.HemisphereLight(0xe4ecff, 0x0b1f4b, 0.85));
+  const sun = new T.DirectionalLight(0xffffff, 0.95);
+  sun.position.set(-8, 16, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, {left: -18, right: 18, top: 14, bottom: -14});
+  S.add(sun);
+  const fl = new T.Mesh(new T.PlaneGeometry(60, 40), new T.ShadowMaterial({opacity: 0.3}));
+  fl.rotation.x = -Math.PI / 2; fl.receiveShadow = true; S.add(fl);
+  const gr = new T.GridHelper(40, 40, 0x3a5590, 0x1d3570);
+  gr.material.transparent = true; gr.material.opacity = 0.45; S.add(gr);
+
+  const mat = (c, o = {}) => new T.MeshStandardMaterial({color: c, roughness: 0.55, metalness: 0.05, ...o});
+  const put = (m, x, y, z, shadow = true) => { m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; S.add(m); return m; };
+  const box = (w, h, d, c, x, y, z) => put(new T.Mesh(new T.BoxGeometry(w, h, d), mat(c)), x, y, z);
+  function flat(w, h, draw, clear = false) {
+    const c = document.createElement("canvas");
+    c.width = 512; c.height = Math.round(512 * h / w);
+    draw(c.getContext("2d"), c.width, c.height);
+    const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4;
+    return new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshBasicMaterial({map: t, transparent: clear}));
+  }
+  const text = (bg, fg, rows, head) => (g, w, h) => {
+    g.fillStyle = bg; g.fillRect(0, 0, w, h); g.textBaseline = "middle";
+    let y = h * 0.14;
+    if (head) {
+      g.fillStyle = "#0b1f4b"; g.fillRect(0, 0, w, h * 0.18);
+      g.fillStyle = "#fff"; g.font = `700 ${h * 0.1}px "Red Hat Display", sans-serif`; g.fillText(head, w * 0.05, h * 0.09);
+      y = h * 0.3;
+    }
+    g.fillStyle = fg; g.font = `500 ${h * 0.075}px "Red Hat Mono", monospace`;
+    rows.forEach((r, i) => g.fillText(r, w * 0.05, y + i * h * 0.13));
+  };
+  function laptop(x, z, draw, ry) {
+    const grp = new T.Group();
+    const base = new T.Mesh(new T.BoxGeometry(2.2, 0.1, 1.5), mat(0xdfe6f3)); base.position.y = 0.05;
+    const scr = new T.Mesh(new T.BoxGeometry(2.2, 1.4, 0.07), mat(0xc9d3e6)); scr.position.set(0, 0.8, -0.66); scr.rotation.x = -0.18;
+    const ui = flat(2.06, 1.26, draw); ui.position.z = 0.04; scr.add(ui);
+    for (const m of [base, scr]) { m.castShadow = true; m.receiveShadow = true; grp.add(m); }
+    grp.position.set(x, 0, z); grp.rotation.y = ry; S.add(grp);
+  }
+
+  // The MySQL server: Docker glass, SQL engine on top, memory pages in the middle, disk at the bottom.
+  const glass = new T.Mesh(new T.BoxGeometry(5, 4.6, 4), new T.MeshStandardMaterial({color: 0x2496ed, transparent: true, opacity: 0.08, depthWrite: false}));
+  glass.position.set(0, 2.3, 0); S.add(glass);
+  const ed = new T.LineSegments(new T.EdgesGeometry(glass.geometry), new T.LineBasicMaterial({color: 0x6cc0ff}));
+  ed.position.copy(glass.position); S.add(ed);
+  for (const y of [0.25, 0.6, 0.95]) put(new T.Mesh(new T.CylinderGeometry(1.5, 1.5, 0.3, 48), mat(0x9aa8c4)), 0, y, 0);
+  box(2.7, 0.08, 2.7, 0x23397a, 0, 2.05, 0);
+  const tiles = [];
+  for (let i = 0; i < 16; i++) {
+    const x = (i % 4 - 1.5) * 0.6, z = (Math.floor(i / 4) - 1.5) * 0.6;
+    const m = box(0.48, 0.14, 0.48, 0x3d7fd0, x, 2.16, z);
+    m.material.emissive.setHex(0x8fd3ff); m.material.emissiveIntensity = 0;
+    tiles.push({m, glow: 0, p: V(x, 2.26, z)});
+  }
+  put(new T.Mesh(new T.CylinderGeometry(1.2, 1.2, 0.36, 48), mat(0xf4f6fb)), 0, 3.45, 0);
+  put(new T.Mesh(new T.TorusGeometry(1.22, 0.06, 10, 64), mat(0xe0115f, {emissive: 0xe0115f, emissiveIntensity: 0.4})), 0, 3.45, 0, false).rotation.x = Math.PI / 2;
+  const portPt = V(0, 2.9, 2.02);
+  put(new T.Mesh(new T.TorusGeometry(0.32, 0.07, 12, 40), mat(0xe0115f, {emissive: 0xe0115f, emissiveIntensity: 0.5})), portPt.x, portPt.y, portPt.z, false);
+  const col = put(new T.Mesh(new T.CylinderGeometry(0.06, 0.06, 2.2, 8), mat(0x8fd3ff, {transparent: true, opacity: 0.4})), 0, 2.2, 0, false);
+
+  // The clients.
+  [0.3, 0.9, 1.5].forEach((y, i) => box(2.4, 0.5, 1.8, i ? 0xf4f6fb : 0xd6e4ff, -7.5, y, 1));
+  box(2.7, 0.08, 2.1, 0x23397a, -7.5, 0.04, 1);
+  laptop(-12.5, 1.6, text("#ffffff", "#0b1f4b", ['[{"name": "Espresso",', '  "price": "3.00"},', ' ...]'], "localhost:8000"), 0.25);
+  box(0.9, 0.06, 0.6, 0x9aa8c4, -3.8, 0.03, 6.4);
+  box(0.16, 0.6, 0.16, 0x9aa8c4, -3.8, 0.33, 6.4);
+  const mon = box(2.1, 1.35, 0.1, 0x1c2a4f, -3.8, 1.3, 6.4);
+  const term = flat(1.96, 1.21, text("#06122e", "#8fd3ff", ["mysql> INSERT INTO menu", "    -> (name, category, price)", "    -> VALUES ('Mocha', ...);", "Query OK, 1 row affected", "mysql> _"]));
+  term.position.z = 0.051; mon.add(term);
+  laptop(3.8, 6.4, text("#ffffff", "#0b1f4b", ["id  name        price", "1   Espresso    3.00", "2   Flat White  4.50", "3   Cappuccino  4.25", "4   Cold Brew   4.75"], "menu"), -0.25);
+  box(1.6, 1.0, 1.4, 0xc9d3e6, 7.5, 0.5, 1.2);
+  [0, 1, 2].forEach(i => box(0.9, 0.03, 1.2, 0xffffff, 9.0, 0.02 + i * 0.05, 1.3 + i * 0.04));
+  const no = flat(0.8, 0.8, (g, w, h) => {
+    g.fillStyle = "#e0115f"; g.beginPath(); g.arc(w / 2, h / 2, w * 0.46, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#fff"; g.lineWidth = w * 0.1; g.lineCap = "round"; g.beginPath();
+    g.moveTo(w * 0.32, h * 0.32); g.lineTo(w * 0.68, h * 0.68); g.moveTo(w * 0.68, h * 0.32); g.lineTo(w * 0.32, h * 0.68); g.stroke();
+  }, true);
+  no.position.set(-9.6, 2.5, 4.3); S.add(no);
+
+  // Cables. Every client ends at the same port: 3306.
+  const tube = (c, r, colr, op) => S.add(new T.Mesh(new T.TubeGeometry(c, 64, r, 8, false), mat(colr, {transparent: true, opacity: op})));
+  const cable = a => {
+    const mid = a.clone().lerp(portPt, 0.5); mid.y = Math.max(a.y, portPt.y) + 1.4;
+    return new T.CatmullRomCurve3([a, mid, V(portPt.x + (a.x - portPt.x) * 0.12, portPt.y + 0.2, portPt.z + 1), portPt]);
+  };
+  const apiC = [-0.6, -0.3, 0, 0.3, 0.6].map(dz => cable(V(-6.3, 0.3, 1 + dz)));
+  const cliC = cable(V(-3.8, 1.98, 6.35)), guiC = cable(V(3.8, 1.45, 5.9)), dumpC = cable(V(6.7, 0.8, 1.2));
+  apiC.forEach(c => tube(c, 0.035, 0x8fd3ff, 0.55));
+  [cliC, guiC, dumpC].forEach(c => tube(c, 0.05, 0x8fd3ff, 0.55));
+  const http = new T.CatmullRomCurve3([V(-11.6, 1.0, 1.3), V(-10, 2.6, 1.2), V(-8.7, 1.5, 1)]);
+  tube(http, 0.05, 0xffffff, 0.35);
+  tube(new T.CatmullRomCurve3([V(-11.9, 1.3, 2.1), V(-10.9, 2.4, 3.4), V(-9.9, 2.5, 4.2)]), 0.04, 0xe0115f, 0.6);
+
+  // Paths inside the server.
+  const L = (a, b) => new T.LineCurve3(a, b);
+  const p2e = new T.CatmullRomCurve3([portPt, V(0, 3.95, 1.4), V(0, 3.63, 0)]);
+  const e2t = tiles.map(t => L(V(0, 3.27, 0), t.p));
+  const t2d = tiles.map(t => L(t.p, V(t.p.x * 0.7, 1.1, t.p.z * 0.7)));
+
+  const IN = 0xe0115f, OUT = 0x8fd3ff, DISK = 0xffffff;
+  const rnd = n => Math.floor(Math.random() * n);
+  const F = (c, rev, colr, light = null) => ({c, rev, colr, light});
+  const ask = (c, i) => [F(c, 0, IN), F(p2e, 0, IN), F(e2t[i], 0, IN, i), F(e2t[i], 1, OUT), F(p2e, 1, OUT), F(c, 1, OUT)];
+  const flows = [
+    {every: 1.5, t: 0, make: () => ask(apiC[rnd(5)], rnd(16))},
+    {every: 1.5, t: 0.4, make: () => [F(http, 0, IN), F(http, 1, OUT)]},
+    {every: 3.4, t: 1, make: () => ask(guiC, rnd(16))},
+    {every: 4.2, t: 2, make: () => { const i = rnd(16); return [F(cliC, 0, IN), F(p2e, 0, IN), F(e2t[i], 0, IN, i), F(t2d[i], 0, DISK)]; }},
+    {every: 0.9, t: 3, make: () => { const i = rnd(16); return [F(e2t[i], 1, OUT, i), F(p2e, 1, OUT), F(dumpC, 1, OUT)]; }},
+  ];
+
+  const geo = new T.SphereGeometry(0.14, 16, 12), mats = {};
+  const pm = c => mats[c] ??= new T.MeshStandardMaterial({color: c, emissive: c, emissiveIntensity: 0.7});
+  const live = [];
+  const glow = i => { tiles[i].glow = 1; };
+  function spawn(f) {
+    const segs = f.make(), m = new T.Mesh(geo, pm(segs[0].colr));
+    S.add(m); live.push({segs, k: 0, t: 0, m});
+    if (segs[0].light !== null && segs[0].rev) glow(segs[0].light);
+  }
+  function step(dt) {
+    for (const f of flows) { f.t -= dt; if (f.t <= 0) { f.t += f.every; spawn(f); } }
+    for (let j = live.length - 1; j >= 0; j--) {
+      const p = live[j];
+      let s = p.segs[p.k];
+      p.t += dt / (0.15 + s.c.getLength() * 0.11);
+      if (p.t >= 1) {
+        if (s.light !== null && !s.rev) glow(s.light);
+        p.k++; p.t = 0;
+        if (p.k >= p.segs.length) { S.remove(p.m); live.splice(j, 1); continue; }
+        s = p.segs[p.k]; p.m.material = pm(s.colr);
+        if (s.light !== null && s.rev) glow(s.light);
+      }
+      p.m.position.copy(s.c.getPoint(s.rev ? 1 - p.t : p.t));
+    }
+    for (const t of tiles) { t.glow = Math.max(0, t.glow - dt * 1.2); t.m.material.emissiveIntensity = t.glow; }
+  }
+  if (still) {
+    for (const f of flows) {
+      const segs = f.make(), s = segs[Math.floor(segs.length / 2)];
+      put(new T.Mesh(geo, pm(s.colr)), ...s.c.getPoint(0.5).toArray(), false);
+    }
+    [2, 7, 9, 12].forEach(i => tiles[i].m.material.emissiveIntensity = 0.8);
+  }
+
+  const tags = [];
+  function tag(head, sub, pos, cls = "") {
+    const el = document.createElement("div"); el.className = "tag " + cls;
+    if (head) { const b = document.createElement("b"); b.textContent = head; el.append(b); }
+    const s = document.createElement("span"); s.textContent = sub; el.append(s);
+    tb.append(el); tags.push({el, pos});
+  }
+  tag("MySQL server", "in Docker", V(0, 5.25, 0));
+  tag("", "port 3306", V(0, 3.4, 2.1), "soft");
+  tag("", "SQL engine: parse + plan", V(3.9, 3.55, 0), "soft");
+  tag("", "memory: buffer pool", V(3.9, 2.35, 0), "soft");
+  tag("", "disk: data files", V(3.9, 1.0, 0), "soft");
+  tag("FastAPI", "5 pooled connections", V(-7.5, 2.45, 1));
+  tag("Browser", "only talks to the API", V(-12.5, 2.35, 1.6));
+  tag("", "no direct access", V(-9.0, 3.3, 4.3), "soft");
+  tag("mysql CLI", "SQL typed by hand", V(-3.8, 2.45, 6.4));
+  tag("GUI app", "TablePlus, DBeaver", V(3.8, 2.15, 6.4));
+  tag("mysqldump", "backup to a .sql file", V(7.5, 1.95, 1.2));
+
+  let az = -0.12, el = 0.36, r = 24, W = 1, H = 1, on = true;
+  const place = () => {
+    cam.position.set(target.x + r * Math.cos(el) * Math.sin(az), target.y + r * Math.sin(el), target.z + r * Math.cos(el) * Math.cos(az));
+    cam.lookAt(target);
+  };
+  const ro2 = new ResizeObserver(() => {
+    W = st.clientWidth; H = st.clientHeight;
+    R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
+    r = Math.max(22, 46 / cam.aspect); place();
+  });
+  ro2.observe(st);
+  const io2 = new IntersectionObserver(([e]) => { on = e.isIntersecting; });
+  io2.observe(st);
+
+  let drag = null;
+  st.addEventListener("pointerdown", e => { drag = {x: e.clientX, y: e.clientY}; st.setPointerCapture(e.pointerId); });
+  st.addEventListener("pointermove", e => {
+    if (!drag) return;
+    az -= (e.clientX - drag.x) * 0.005;
+    el = Math.min(1.3, Math.max(0.1, el + (e.clientY - drag.y) * 0.004));
+    drag = {x: e.clientX, y: e.clientY}; place();
+  });
+  const stop = () => drag = null;
+  st.addEventListener("pointerup", stop); st.addEventListener("pointercancel", stop);
+  st.addEventListener("keydown", e => {
+    const k = {ArrowLeft: [0.1, 0], ArrowRight: [-0.1, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08]}[e.key];
+    if (!k) return;
+    e.preventDefault(); az += k[0]; el = Math.min(1.3, Math.max(0.1, el + k[1])); place();
+  });
+
+  const v = new T.Vector3();
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (on) {
+      if (!still) step(dt);
+      no.quaternion.copy(cam.quaternion);
+      R.render(S, cam);
+      for (const g of tags) {
+        v.copy(g.pos).project(cam);
+        g.el.style.visibility = v.z > 1 ? "hidden" : "visible";
+        g.el.style.transform = `translate(${(v.x * 0.5 + 0.5) * W}px, ${(-v.y * 0.5 + 0.5) * H}px) translate(-50%, -100%)`;
+      }
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+}
+
+(document.fonts ? document.fonts.ready : Promise.resolve()).catch(() => {}).then(build2);
+}
+</script>
+</body>
+</html>

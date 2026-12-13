@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python database tool map</title>
+<meta name="claude:search" content="A map of the tools for building a Python API on a database, layer by layer: database kind, where it runs, driver, query style, web framework, validation, config, logging, migrations, tests and packaging. Each layer lists the common options with a one-line note and marks the one the coffee-api project uses, with why. Opens by explaining that Python ships with SQLite, not MySQL. Technology landscape, stack chart, beginner guide.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&family=Red+Hat+Mono:wght@400;500&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#070f26);--ink:light-dark(#0b1f4b,#e6ebf7);--muted:light-dark(#4a5878,#a5b1cc);--panel:light-dark(#f2f5fb,#0e1b3d);--line:light-dark(#d8deeb,#203260);--band:light-dark(#0b1f4b,#070f26);--sky:#8fd3ff;--hot:#e0115f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(26px,3.4vw,38px);margin-bottom:12px}
+h3{font-size:20px}
+p{margin:0 0 12px;max-width:68ch}
+code,pre{font-family:"Red Hat Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere}
+pre{overflow-x:auto;background:#06122e;color:#e6ebf7;border-radius:10px;padding:14px 16px;font-size:14px;line-height:1.5;margin:0}
+pre .c{color:#7f93bf}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin-inline:auto}
+.dark{background:var(--band);color:#eef2fb}
+.dark p{color:#c9d3ea}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:center}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}}
+.top p{font-size:18px;margin-top:14px}
+.stack{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.stack li{display:grid;grid-template-columns:9.5em minmax(0,1fr);align-items:center;gap:12px;background:#10295e;border-radius:10px;padding:10px 14px}
+.stack li span{color:#a9bde6;font-size:14px}
+.stack li b{font-family:"Red Hat Display",sans-serif;font-size:19px;color:#fff}
+.stack li b::after{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--hot);margin-left:10px;vertical-align:middle}
+.stack li.db{background:var(--hot)}
+.stack li.db span{color:#ffd6e5}
+.stack li.db b::after{background:#fff}
+.side{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.side span{border:1px solid #3a5590;border-radius:999px;padding:4px 12px;font-size:14px;color:#dfe6f6}
+.side span b{color:#fff}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,36px);margin-top:20px}
+@media(max-width:800px){.vs{grid-template-columns:minmax(0,1fr)}}
+.vs h3{margin-bottom:10px}
+.vs dl{display:grid;grid-template-columns:9em minmax(0,1fr);gap:8px 14px;margin:0 0 14px}
+.vs dt{color:var(--muted);font-size:14px}
+.vs dd{margin:0}
+.vs .yes{color:#1a8a4a;font-weight:700}
+.vs .no{color:var(--hot);font-weight:700}
+.note{border-left:4px solid var(--hot);padding:4px 0 4px 14px;margin-top:20px}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-top:6px}
+nav.scroll a{flex:none;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;background:var(--bg)}
+nav.scroll a:hover{border-color:var(--hot)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;align-items:center;font-size:14px;color:var(--muted);margin:14px 0 0}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;border:2px solid var(--hot);background:color-mix(in srgb,var(--hot) 12%,transparent);vertical-align:-2px;margin-right:6px}
+.group{margin-top:clamp(28px,4vw,48px)}
+.group>h2{border-bottom:2px solid var(--ink);padding-bottom:10px}
+.layer{display:grid;grid-template-columns:16em minmax(0,1fr);gap:clamp(14px,3vw,32px);padding:20px 0;border-bottom:1px solid var(--line)}
+@media(max-width:860px){.layer{grid-template-columns:minmax(0,1fr)}}
+.layer h3{margin-bottom:6px}
+.layer .q{color:var(--muted);font-size:15px;margin:0 0 10px}
+.layer .why{font-size:15px;margin:0}
+.layer .why b{color:var(--hot)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.opts li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg)}
+.opts li b{display:block;font-family:"Red Hat Display",sans-serif;font-size:16px}
+.opts li span{font-size:14px;color:var(--muted);line-height:1.4;display:block}
+.opts li.pick{border:2px solid var(--hot);background:color-mix(in srgb,var(--hot) 9%,var(--bg))}
+.opts li.pick b::after{content:"our pick";font:700 12px "Red Hat Text",sans-serif;color:#fff;background:var(--hot);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
+footer{font-size:14px}
+</style>
+</head>
+<body>
+
+<header class="band dark">
+  <div class="wrap top">
+    <div>
+      <h1>Python database tool map</h1>
+      <p>Building an API on a database means picking one tool at each layer. There are many good options, and that is what makes it confusing. This page lists the common ones at every layer and shows which one <code>coffee-api</code> uses, and why.</p>
+      <p>Most of these choices are swappable later. The ideas you learn (connections, SQL, validation, logging) stay the same whichever tool you pick.</p>
+    </div>
+    <div>
+      <ol class="stack" aria-label="The coffee-api stack, top to bottom">
+        <li><span>Client</span><b>browser /docs or curl</b></li>
+        <li><span>Web framework</span><b>FastAPI on uvicorn</b></li>
+        <li><span>Validation</span><b>Pydantic</b></li>
+        <li><span>Query style</span><b>Raw SQL</b></li>
+        <li><span>Driver and pool</span><b>mysql-connector-python</b></li>
+        <li class="db"><span>Database</span><b>MySQL 8.4</b></li>
+        <li><span>Runs in</span><b>Docker</b></li>
+      </ol>
+      <div class="side"><span>Logging <b>loguru</b></span><span>Config <b>pydantic-settings</b></span><span>Schema <b>init.sql</b></span><span>Tests <b>pytest</b></span><span>Packages <b>venv + pip</b></span></div>
+    </div>
+  </div>
+</header>
+
+<section class="band" id="sqlite">
+  <div class="wrap">
+    <h2>Does Python come with MySQL? No, it comes with SQLite.</h2>
+    <p>The names look alike, but they are different kinds of database. Both speak SQL, the language. There is no "MySQLite".</p>
+    <div class="vs">
+      <div>
+        <h3>SQLite: a database in a file</h3>
+        <dl>
+          <dt>Comes with Python</dt><dd><span class="yes">Yes.</span> <code>import sqlite3</code>, nothing to install</dd>
+          <dt>Server</dt><dd>None. Your program reads and writes the file itself</dd>
+          <dt>Data lives in</dt><dd>One file, such as <code>coffee.db</code></dd>
+          <dt>Users, passwords</dt><dd>None. Whoever can open the file can read it</dd>
+          <dt>Many writers</dt><dd>One write at a time</dd>
+          <dt>Good for</dt><dd>Learning, tests, desktop and phone apps, small sites. It's inside every phone and web browser.</dd>
+        </dl>
+<pre><span class="c"># built in</span>
+import sqlite3
+conn = sqlite3.connect("coffee.db")   <span class="c"># a file</span>
+conn.execute("SELECT * FROM menu WHERE name = ?", ("Espresso",))</pre>
+      </div>
+      <div>
+        <h3>MySQL: a database server</h3>
+        <dl>
+          <dt>Comes with Python</dt><dd><span class="no">No.</span> You need a running server and <code>pip install</code> a driver</dd>
+          <dt>Server</dt><dd>A separate program waiting on port 3306. Ours runs in Docker</dd>
+          <dt>Data lives in</dt><dd>The server's data folder. Ours is the Docker volume <code>mysql_data</code></dd>
+          <dt>Users, passwords</dt><dd>Yes. Every client logs in</dd>
+          <dt>Many writers</dt><dd>Many at once, from many machines</dd>
+          <dt>Good for</dt><dd>Websites and APIs with many users, several app servers sharing one database</dd>
+        </dl>
+<pre><span class="c"># pip install mysql-connector-python</span>
+import mysql.connector
+conn = mysql.connector.connect(host="127.0.0.1", port=3306,
+    user="coffee", password="coffee", database="coffee")
+cur = conn.cursor()
+cur.execute("SELECT * FROM menu WHERE name = %s", ("Espresso",))</pre>
+      </div>
+    </div>
+    <p class="note">Two small differences show up when you switch between them. SQLite uses <code>?</code> placeholders, while MySQL drivers use <code>%s</code>. And SQLite has no exact money type: when we tried it, a price of <code>"3.00"</code> came back as <code>3</code>. MySQL's <code>DECIMAL(6,2)</code> keeps <code>3.00</code> exactly.</p>
+  </div>
+</section>
+
+<section class="band" style="background:var(--panel)">
+  <div class="wrap">
+    <h2>Every layer, every common option</h2>
+    <nav class="scroll" id="nav" aria-label="Layers"></nav>
+    <p class="legend"><span><i></i>what coffee-api uses</span><span>All others are real, widely used alternatives.</span></p>
+    <div id="groups"></div>
+  </div>
+</section>
+
+<footer class="band dark">
+  <div class="wrap">
+    <p>Companion to the <code>coffee-api</code> project. The "why" for each pick comes from decisions made while planning it. Swapping one tool rarely forces changing the others, except where noted.</p>
+  </div>
+</footer>
+
+<script>
+{
+const GROUPS = [
+  ["The data", [
+    ["kind", "Kind of database", "Where do the rows live, and in what shape?", "MySQL",
+     "You asked for MySQL. It's a client-server database, so the API, the mysql tool and a GUI can all connect at once. That's how real web apps work. We first planned PostgreSQL, and the code would be nearly the same.",
+     [["SQLite", "A file, no server. Built into Python."], ["DuckDB", "A file, built for analysing big tables."], ["MySQL", "Client-server. Very common in web apps."], ["PostgreSQL", "Client-server. The richest features."], ["MariaDB", "A fork of MySQL. The same drivers work."], ["SQL Server, Oracle", "Big-company databases with paid licences."], ["MongoDB", "Stores JSON-like documents, not tables."], ["Redis", "Key-value pairs in memory. Used for caches and queues."]]],
+    ["where", "Where it runs", "Which machine runs the database server?", "Docker",
+     "One command starts it, the seed data loads itself, and deleting it leaves your Mac clean. Everyone who clones the project gets the exact same MySQL version.",
+     [["Docker", "A container on your Mac. Easy to reset."], ["Installed directly", "brew install mysql. Runs all the time."], ["Managed cloud", "AWS RDS, Google Cloud SQL, PlanetScale. Someone else runs it."], ["Nowhere", "SQLite needs no server, only a file."]]],
+    ["schema", "Creating tables", "How do tables get created and changed over time?", "init.sql",
+     "One SQL file that runs on the first start. That's the simplest thing to read. Its limit is that it can't change a table that already holds data. That job is called a migration.",
+     [["init.sql", "One script, runs once on an empty database."], ["Alembic", "Versioned migrations, step by step. Pairs with SQLAlchemy."], ["Django migrations", "Generated from Django models."], ["Flyway, Liquibase", "Migrations as SQL files, for any language."]]],
+  ]],
+  ["Python ↔ database", [
+    ["driver", "Driver", "Which library speaks MySQL's protocol from Python?", "mysql-connector-python",
+     "It's the official MySQL driver and has a connection pool built in, so we didn't need another package. Note: on Python 3.15 it crashes on import, which is why the project uses 3.13.",
+     [["mysql-connector-python", "Official, from Oracle. Has a pool built in."], ["PyMySQL", "Pure Python, simple. No pool."], ["mysqlclient", "Fastest. Needs C libraries installed. Django's default."], ["aiomysql, asyncmy", "For async code."], ["psycopg, asyncpg", "The same job, but for PostgreSQL."]]],
+    ["style", "How you write queries", "Do you write SQL yourself, or let a library write it?", "Raw SQL",
+     "You see exactly what reaches the database. That's the point of this project, and it's why the sql line in the logs is readable. ORMs save typing later, but they hide this layer.",
+     [["Raw SQL", "You write the SQL strings, with %s placeholders."], ["Query builder", "SQLAlchemy Core, PyPika: SQL built from Python calls."], ["SQLAlchemy ORM", "Tables become Python classes. The most used ORM."], ["SQLModel", "SQLAlchemy plus Pydantic, by FastAPI's author."], ["Django ORM", "Only inside Django."], ["Peewee, Tortoise", "Smaller ORMs. Tortoise is async."]]],
+    ["pool", "Connection pool", "How are database connections reused?", "Driver's built-in pool",
+     "5 connections opened at startup and reused: about 5 times faster than opening a new one per request (0.79 vs 3.84 ms, measured). No extra package.",
+     [["Driver's built-in pool", "MySQLConnectionPool, part of the driver."], ["SQLAlchemy pool", "Comes free if you use SQLAlchemy."], ["ProxySQL", "A separate program between app and database."], ["No pool", "Open and close a connection per request. Slower."]]],
+  ]],
+  ["The web app", [
+    ["framework", "Web framework", "What turns HTTP requests into Python function calls?", "FastAPI",
+     "What most new Python APIs use. It gives you the /docs page for free and checks input with Pydantic. Flask is simpler but leaves more to you. Django is a whole website kit.",
+     [["FastAPI", "Modern, typed, automatic /docs."], ["Flask", "Small and classic. You add the pieces."], ["Django + DRF", "Batteries included: admin, ORM, auth."], ["Litestar", "A FastAPI-like alternative."], ["Starlette", "The toolkit FastAPI is built on."]]],
+    ["server", "App server", "What program actually listens on port 8000?", "uvicorn",
+     "FastAPI's standard server, and --reload restarts it on every save. In production you'd run several copies of it.",
+     [["uvicorn", "The standard server for FastAPI."], ["gunicorn + uvicorn", "Runs several uvicorn processes in production."], ["Hypercorn", "Supports HTTP/2 and HTTP/3."], ["Granian", "A newer, fast server written in Rust."]]],
+    ["sync", "Sync or async", "Does the code wait, or juggle many waits at once?", "Sync",
+     "Plain def functions are easier to read. FastAPI runs them in a thread pool, so they still handle many requests. Async needs an async driver and await everywhere.",
+     [["Sync", "def functions. FastAPI uses threads."], ["Async", "async def plus an async driver such as aiomysql."]]],
+    ["validation", "Validation", "Who checks that input is valid, and shapes the output?", "Pydantic",
+     "It's built into FastAPI. Bad input gets a clear 422 before any SQL runs, and output types (Decimal, bool) are handled for you.",
+     [["Pydantic", "Built into FastAPI. The most widely used."], ["marshmallow", "Older, common with Flask."], ["attrs + cattrs", "Lightweight classes plus conversion."], ["msgspec", "Very fast, fewer features."]]],
+    ["api", "API style", "What shape do requests and answers take?", "REST + JSON",
+     "One URL per thing (/menu/1) and standard methods (GET, POST, PUT, DELETE). It's the most common style and easy to try with curl.",
+     [["REST + JSON", "URLs and HTTP methods."], ["GraphQL", "One URL, and the client asks for exact fields. Strawberry is a Python library for it."], ["gRPC", "Binary and fast, for service-to-service calls."], ["WebSockets", "A connection that stays open for live updates."]]],
+  ]],
+  ["Around the code", [
+    ["logging", "Logging", "How does the app tell you what it's doing?", "loguru",
+     "One import and readable colours right away. LOG_JSON=true switches to the format production tools read. structlog is the heavier production favourite.",
+     [["loguru", "No setup, pretty output, JSON with one switch."], ["structlog", "Structured logs, popular in large production codebases."], ["logging", "Built into Python. Flexible, but needs more setup."], ["Datadog, Loki, CloudWatch", "Where logs go in production, to search and alert on."]]],
+    ["config", "Configuration", "Where do passwords and settings come from?", "pydantic-settings",
+     "It reads .env and environment variables and checks their types: DB_PORT=abc fails at startup, not mid-request.",
+     [["pydantic-settings", "Typed settings from env and .env."], ["python-dotenv", "Only loads .env into os.environ."], ["os.environ", "Built in, with no type checks."], ["Dynaconf", "Layered settings files per environment."]]],
+    ["tests", "Testing", "How do we know it still works?", "pytest",
+     "The Python standard. The tests call the real API against the real MySQL, so they check the SQL too.",
+     [["pytest", "Short tests with plain assert."], ["unittest", "Built into Python. More boilerplate."], ["Testcontainers", "Starts a fresh Docker database for each test run."], ["Hypothesis", "Generates many random inputs for you."]]],
+    ["packages", "Packages", "How are libraries installed and pinned?", "venv + pip",
+     "Built into Python, so nothing to install first. requirements.txt pins exact versions. uv does the same job much faster.",
+     [["venv + pip", "Built in. requirements.txt lists packages."], ["uv", "Very fast, does everything. Fast-growing."], ["Poetry", "Manages dependencies and publishing."], ["conda", "Common in data science, also installs non-Python tools."]]],
+  ]],
+];
+
+const esc = s => s.replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+
+document.getElementById("groups").innerHTML = GROUPS.map(([title, layers]) => `
+  <div class="group"><h2>${esc(title)}</h2>${layers.map(([id, name, q, pick, why, opts]) => `
+    <div class="layer" id="${id}">
+      <div>
+        <h3>${esc(name)}</h3>
+        <p class="q">${esc(q)}</p>
+        <p class="why"><b>${esc(pick)}</b>: ${esc(why)}</p>
+      </div>
+      <ul class="opts">${opts.map(([o, d], i) => `<li${o === pick ? ' class="pick"' : ""}><b>${esc(o)}</b><span>${esc(d)}</span></li>`).join("")}</ul>
+    </div>`).join("")}
+  </div>`).join("");
+
+document.getElementById("nav").innerHTML = `<a href="#sqlite">SQLite or MySQL</a>` + GROUPS.flatMap(g => g[1]).map(([id, name]) => `<a href="#${id}">${esc(name)}</a>`).join("");
+}
+</script>
+</body>
+</html>
