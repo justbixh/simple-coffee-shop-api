@@ -43,7 +43,7 @@ async def log_requests(request: Request, call_next):
         logger.exception("unhandled error")
         response = JSONResponse({"detail": "Internal server error"}, status_code=500)
     response.headers["X-Request-ID"] = rid  # the caller can quote this id when reporting a problem
-    logger.info(f"← response {response.status_code}  {(time.perf_counter() - start) * 1000:.1f}ms")
+    logger.bind(end=True).info(f"← response {response.status_code}  {(time.perf_counter() - start) * 1000:.1f}ms")
     return response
 
 

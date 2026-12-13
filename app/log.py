@@ -18,10 +18,12 @@ def setup_logging() -> None:
         # One JSON object per line: what production log tools (Datadog, Loki, CloudWatch) ingest.
         logger.add(sys.stdout, level=settings.log_level, serialize=True, diagnose=False)
     else:
-        logger.add(
-            sys.stdout,
-            level=settings.log_level,
-            diagnose=False,
-            format="<green>{time:HH:mm:ss.SSS}</green> | <level>{level: <5}</level> | "
-            "<cyan>{extra[request_id]}</cyan> | {message}",
-        )
+        logger.add(sys.stdout, level=settings.log_level, diagnose=False, format=_text_format)
+
+
+_TEXT = "<green>{time:HH:mm:ss.SSS}</green> | <level>{level: <5}</level> | <cyan>{extra[request_id]}</cyan> | {message}"
+
+
+def _text_format(record) -> str:
+    # A blank line after a request's last line (logged with end=True), so each request reads as one block.
+    return _TEXT + ("\n\n" if record["extra"].get("end") else "\n") + "{exception}"
